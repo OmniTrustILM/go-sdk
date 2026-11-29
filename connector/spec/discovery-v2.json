@@ -3621,11 +3621,13 @@
           "OPERATION_PAST_POINT_OF_NO_RETURN",
           "OPERATION_NOT_TRACKED",
           "ATTRIBUTE_DEFINITION_NOT_FOUND",
+          "PARAMETER_UNSUPPORTED",
           "DOCUMENT_MALFORMED",
           "SIGNATURE_NOT_FOUND",
-          "PARAMETER_UNSUPPORTED",
           "SIGNATURE_PLACEMENT_REJECTED",
           "DOCUMENT_SIGNING_FORBIDDEN",
+          "SIGNATURE_LEVEL_NOT_REACHED",
+          "VALIDATION_MATERIAL_UNAVAILABLE",
           "CONTEXT_MISMATCH",
           "CSR_MALFORMED",
           "REVOCATION_NOT_ALLOWED",
@@ -4269,8 +4271,7 @@
           "keyLifecycle",
           "notification",
           "secret",
-          "signatureFormatting",
-          "contentSigningFormatting"
+          "signatureFormatting"
         ]
       },
       "PaginationRequestDto": {
@@ -5271,6 +5272,7 @@
           "secretVersioning",
           "secretRotation",
           "timestamping",
+          "contentSigning",
           "certificateRegistration",
           "certificateStatusPolling",
           "certificateRequestStructured",

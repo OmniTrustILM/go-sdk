@@ -34,7 +34,6 @@ const (
 	CONNECTORINTERFACE_NOTIFICATION ConnectorInterface = "notification"
 	CONNECTORINTERFACE_SECRET ConnectorInterface = "secret"
 	CONNECTORINTERFACE_SIGNATURE_FORMATTING ConnectorInterface = "signatureFormatting"
-	CONNECTORINTERFACE_CONTENT_SIGNING_FORMATTING ConnectorInterface = "contentSigningFormatting"
 )
 
 // All allowed values of ConnectorInterface enum
@@ -52,7 +51,6 @@ var AllowedConnectorInterfaceEnumValues = []ConnectorInterface{
 	"notification",
 	"secret",
 	"signatureFormatting",
-	"contentSigningFormatting",
 }
 
 func (v *ConnectorInterface) UnmarshalJSON(src []byte) error {

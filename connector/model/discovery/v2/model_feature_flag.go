@@ -32,6 +32,7 @@ const (
 	FEATUREFLAG_SECRET_VERSIONING FeatureFlag = "secretVersioning"
 	FEATUREFLAG_SECRET_ROTATION FeatureFlag = "secretRotation"
 	FEATUREFLAG_TIMESTAMPING FeatureFlag = "timestamping"
+	FEATUREFLAG_CONTENT_SIGNING FeatureFlag = "contentSigning"
 	FEATUREFLAG_CERTIFICATE_REGISTRATION FeatureFlag = "certificateRegistration"
 	FEATUREFLAG_CERTIFICATE_STATUS_POLLING FeatureFlag = "certificateStatusPolling"
 	FEATUREFLAG_CERTIFICATE_REQUEST_STRUCTURED FeatureFlag = "certificateRequestStructured"
@@ -53,6 +54,7 @@ var AllowedFeatureFlagEnumValues = []FeatureFlag{
 	"secretVersioning",
 	"secretRotation",
 	"timestamping",
+	"contentSigning",
 	"certificateRegistration",
 	"certificateStatusPolling",
 	"certificateRequestStructured",
