@@ -66,7 +66,8 @@ type ArchiveTimestamper interface {
 	EmbedArchiveTimestamp(ctx context.Context, req *mdl.EmbedTimestampRequest) (*mdl.SignedDocumentResponse, error)
 }
 
-// Extender serves the long_term level.
+// Extender serves the long_term level. A synchronous ExtendToLevelResponse and
+// a COMPLETED status must set MediaType, which the platform requires of the result.
 type Extender interface {
 	ExtendToLevel(ctx context.Context, req *mdl.ExtendToLevelRequest) (*mdl.ExtendToLevelResponse, error)
 	ExtendStatus(ctx context.Context, req *mdl.ExtendOperationTrackingRequest) (*mdl.ExtendOperationStatusResponse, error)

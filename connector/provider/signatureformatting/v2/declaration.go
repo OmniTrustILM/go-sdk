@@ -144,16 +144,8 @@ func checkAttributes(op Operation, a Attributes, seen map[string]definition) err
 	if err != nil {
 		return err
 	}
-	for i := range request {
-		request[i].request = true
-	}
-	for _, d := range request {
-		if slices.ContainsFunc(profile, func(p definition) bool { return p.Name == d.Name }) {
-			return fmt.Errorf("attribute %q is both a profile and a request attribute", d.Name)
-		}
-		if d.Type != mdl.ATTRIBUTETYPE_DATA {
-			return fmt.Errorf("request attribute %q must be a data attribute", d.Name)
-		}
+	if err := checkRequestAttributes(profile, request); err != nil {
+		return err
 	}
 	for _, d := range append(profile, request...) {
 		prev, ok := seen[d.Name]
@@ -167,6 +159,29 @@ func checkAttributes(op Operation, a Attributes, seen map[string]definition) err
 			return fmt.Errorf("attributes %q and %q share UUID %s", other, d.Name, d.UUID)
 		}
 		seen[d.Name] = d
+	}
+	return nil
+}
+
+// checkRequestAttributes marks the request definitions and checks them against
+// one operation's profile definitions. A request attribute's group shares the
+// namespace of request attribute names, as a signing profile allows either by name.
+func checkRequestAttributes(profile, request []definition) error {
+	requestNames := make(map[string]bool, len(request))
+	for i := range request {
+		request[i].request = true
+		requestNames[request[i].Name] = true
+	}
+	for _, d := range request {
+		if slices.ContainsFunc(profile, func(p definition) bool { return p.Name == d.Name }) {
+			return fmt.Errorf("attribute %q is both a profile and a request attribute", d.Name)
+		}
+		if d.Type != mdl.ATTRIBUTETYPE_DATA {
+			return fmt.Errorf("request attribute %q must be a data attribute", d.Name)
+		}
+		if group := d.Properties.Group; requestNames[group] {
+			return fmt.Errorf("request attribute %q is in group %q, which also names a request attribute", d.Name, group)
+		}
 	}
 	return nil
 }

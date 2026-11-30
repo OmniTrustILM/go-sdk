@@ -95,6 +95,15 @@ func TestNewHandler(t *testing.T) {
 		{"request attribute in a reserved group", func() Provider {
 			return withAttrs(computeDtbs, Attributes{Request: list(strInGroup("t", "__"))})
 		}, `attribute "t" is in group "__"`},
+		{"request attribute grouped under another request attribute's name", func() Provider {
+			return withAttrs(computeDtbs, Attributes{Request: list(str("seal", "Seal"), strInGroup("reason", "seal"))})
+		}, `request attribute "reason" is in group "seal", which also names a request attribute`},
+		{"request attribute grouped under its own name", func() Provider {
+			return withAttrs(computeDtbs, Attributes{Request: list(strInGroup("seal", "seal"))})
+		}, `request attribute "seal" is in group "seal", which also names a request attribute`},
+		{"request attribute grouped under a profile attribute's name", func() Provider {
+			return withAttrs(computeDtbs, Attributes{Profile: list(str("seal", "Seal")), Request: list(strInGroup("reason", "seal"))})
+		}, ""},
 		{"attribute in a group starting with one underscore", func() Provider {
 			return withAttrs(computeDtbs, Attributes{Request: list(strInGroup("t", "_seal"))})
 		}, ""},
