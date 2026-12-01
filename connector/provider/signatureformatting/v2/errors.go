@@ -29,6 +29,6 @@ func ValidationFailed(format string, a ...any) *shared.Error {
 }
 
 var (
-	errNotTracked  = shared.NotFound("OPERATION_NOT_TRACKED", "no extend operation is tracked for this family")
+	errNotTracked  = shared.NotFound("OPERATION_NOT_TRACKED", "no extend operation is tracked under this handle")
 	errNilResponse = shared.Internal("INTERNAL_SERVER_ERROR", "provider returned no response")
 )
