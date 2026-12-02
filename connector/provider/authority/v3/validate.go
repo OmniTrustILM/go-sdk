@@ -66,3 +66,20 @@ func sanitizeRenewalInfoResponse(log *slog.Logger, resp *mdl.CertificateRenewalI
 func hasValidWindow(res *mdl.CertificateRenewalInfoResultDtoV3) bool {
 	return res.WindowStart != nil && res.WindowEnd != nil && res.WindowEnd.After(*res.WindowStart)
 }
+
+// distinctCertificateTypes leaves out a certificate type listed more than once,
+// since Core refuses a response that lists a type twice, and always returns a
+// non-nil slice so that an empty result is the array [] and not null.
+func distinctCertificateTypes(log *slog.Logger, types []mdl.SupportedCertificateTypeDtoV3) []mdl.SupportedCertificateTypeDtoV3 {
+	out := make([]mdl.SupportedCertificateTypeDtoV3, 0, len(types))
+	seen := make(map[mdl.CertificateType]struct{}, len(types))
+	for _, t := range types {
+		if _, listedAlready := seen[t.CertificateType]; listedAlready {
+			log.Warn("certificate types listed a type more than once; leaving the repeat out", "certificateType", t.CertificateType)
+			continue
+		}
+		seen[t.CertificateType] = struct{}{}
+		out = append(out, t)
+	}
+	return out
+}

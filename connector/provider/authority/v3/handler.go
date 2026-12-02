@@ -35,6 +35,8 @@ type Handler struct {
 	attributeDefs  AttributeDefinitionsProvider
 	renewalInfo    RenewalInfoProvider
 
+	certificateTypes CertificateTypesProvider
+
 	authorityMetadata AuthorityMetadataProvider
 }
 
@@ -101,6 +103,10 @@ func (h *Handler) Mount(r shared.Router) {
 	r.Handle(http.MethodPost, base+"/authorities/raProfile/attributes", h.listRAProfileAttributes)
 	r.Handle(http.MethodPost, base+"/authorities/crl", h.getCrl)
 	r.Handle(http.MethodPost, base+"/authorities/caCertificates", h.getCaCertificates)
+	// Authority management: certificate types (optional).
+	if h.certificateTypes != nil {
+		r.Handle(http.MethodPost, base+"/authorities/certificateTypes", h.listCertificateTypes)
+	}
 	r.Handle(http.MethodGet, base+"/authorities/attributes", h.listAuthorityAttributes)
 
 	// Connector-level Attributes API (spec tag "Connector Attributes v2").
