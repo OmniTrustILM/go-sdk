@@ -328,6 +328,22 @@ func validateMetadataElements(as []mdl.MetadataAttribute, field string) error {
 	return nil
 }
 
+// validateRequestAttributeVariants enforces that every RequestAttribute
+// populates exactly one oneOf arm and states that arm's version. Core picks the
+// variant by version, and the encoder writes V2 when both arms are set.
+func validateRequestAttributeVariants(as []mdl.RequestAttribute, field string) error {
+	for _, a := range as {
+		switch {
+		case (a.RequestAttributeV2 == nil) == (a.RequestAttributeV3 == nil):
+			return errResponseShape(field + " entries must populate exactly one request attribute variant")
+		case a.RequestAttributeV2 != nil && a.RequestAttributeV2.Version != mdl.ATTRIBUTEVERSION_V2,
+			a.RequestAttributeV3 != nil && a.RequestAttributeV3.Version != mdl.ATTRIBUTEVERSION_V3:
+			return errResponseShape(field + " entries must state the version of their variant")
+		}
+	}
+	return nil
+}
+
 // validateResponseBatch adds @NotEmpty on each item's data to
 // validateResponseIdentifiers.
 func validateResponseBatch(want, got, data []string, what string) error {
@@ -1125,6 +1141,12 @@ func validateResolveKeysResponse(in *mdl.ResolveKeysRequestV2Dto, out *mdl.Resol
 	for i := range out.Results {
 		result := &out.Results[i]
 		if err := validateKeyEntry(in.KeyRequestType, keyEntry{result.Status, result.Diagnostic, result.Key, result.KeyData}); err != nil {
+			return err
+		}
+		if result.CreateKeyAttributes != nil && !matchesKey(result.Status) {
+			return errResponseShape("createKeyAttributes must be absent when status is notFound or invalidHandle")
+		}
+		if err := validateRequestAttributeVariants(result.CreateKeyAttributes, "createKeyAttributes"); err != nil {
 			return err
 		}
 	}
