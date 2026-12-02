@@ -54,7 +54,10 @@ func postCertificateTypes(t *testing.T, srv *httptest.Server, body string) (int,
 		t.Fatalf("POST: %v", err)
 	}
 	defer resp.Body.Close()
-	raw, _ := io.ReadAll(resp.Body)
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read body: %v", err)
+	}
 	return resp.StatusCode, strings.TrimSpace(string(raw))
 }
 
@@ -103,6 +106,56 @@ func TestCertificateTypes_HandsTheProviderTheAttributesOfTheRequest(t *testing.T
 	}
 }
 
+func TestCertificateTypes_HandsTheProviderTheRAProfileScope(t *testing.T) {
+	const authorityOnly = `{"authorityAttributes":[]}`
+	const emptyRAProfile = `{"authorityAttributes":[],"raProfileAttributes":[]}`
+	const oneRAProfileAttribute = `{"authorityAttributes":[],"raProfileAttributes":[{"version":"v3","name":"ca","uuid":"00000000-0000-0000-0000-000000000002","contentType":"string","content":[]}]}`
+	tests := []struct {
+		name        string
+		body        string
+		wantNil     bool
+		wantEntries int
+	}{
+		{"omitted", authorityOnly, true, 0},
+		{"explicit empty array", emptyRAProfile, false, 0},
+		{"one attribute", oneRAProfileAttribute, false, 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			stub := &certificateTypesStub{}
+			srv := certificateTypesServer(t, authority.WithCertificateTypes(stub))
+
+			postCertificateTypes(t, srv, tc.body)
+
+			if stub.got == nil {
+				t.Fatal("provider was not called")
+			}
+			if (stub.got.RaProfileAttributes == nil) != tc.wantNil {
+				t.Fatalf("RaProfileAttributes nil = %t, want %t", stub.got.RaProfileAttributes == nil, tc.wantNil)
+			}
+			if len(stub.got.RaProfileAttributes) != tc.wantEntries {
+				t.Fatalf("RaProfileAttributes has %d entries, want %d", len(stub.got.RaProfileAttributes), tc.wantEntries)
+			}
+		})
+	}
+}
+
+func TestCertificateTypes_KeepsEachTypeOnce_WhenTheProviderListsMixedTypesWithARepeat(t *testing.T) {
+	stub := &certificateTypesStub{types: []mdl.SupportedCertificateTypeDtoV3{
+		{CertificateType: mdl.CERTIFICATETYPE_CVC},
+		{CertificateType: mdl.CERTIFICATETYPE_X_509},
+		{CertificateType: mdl.CERTIFICATETYPE_CVC},
+	}}
+	srv := certificateTypesServer(t, authority.WithCertificateTypes(stub))
+
+	_, body := postCertificateTypes(t, srv, `{"authorityAttributes":[]}`)
+
+	want := `[{"certificateType":"CVC"},{"certificateType":"X.509"}]`
+	if body != want {
+		t.Fatalf("body = %s, want %s", body, want)
+	}
+}
+
 func TestCertificateTypes_LeavesOutATypeTheProviderListsTwice(t *testing.T) {
 	stub := &certificateTypesStub{types: []mdl.SupportedCertificateTypeDtoV3{
 		{CertificateType: mdl.CERTIFICATETYPE_CVC},
@@ -125,20 +178,43 @@ func TestCertificateTypes_RendersTheErrorOfTheProvider(t *testing.T) {
 	stub := &certificateTypesStub{err: authority.ErrConnectionFailed}
 	srv := certificateTypesServer(t, authority.WithCertificateTypes(stub))
 
-	status, _ := postCertificateTypes(t, srv, `{"authorityAttributes":[]}`)
+	status, body := postCertificateTypes(t, srv, `{"authorityAttributes":[]}`)
 
 	if status != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want 503", status)
 	}
+	var problem map[string]any
+	if err := json.Unmarshal([]byte(body), &problem); err != nil {
+		t.Fatalf("body %s is not one JSON document: %v", body, err)
+	}
+	if problem["errorCode"] != "CONNECTION_FAILED" {
+		t.Fatalf("problem = %s, want the code CONNECTION_FAILED", body)
+	}
 }
 
-func TestCertificateTypes_RefusesAMalformedBody(t *testing.T) {
-	srv := certificateTypesServer(t, authority.WithCertificateTypes(&certificateTypesStub{}))
+func TestCertificateTypes_RefusesARequestThatIsNotValid_WithoutCallingTheProvider(t *testing.T) {
+	tests := []struct {
+		name       string
+		body       string
+		wantStatus int
+	}{
+		{"malformed JSON", `{not json`, http.StatusBadRequest},
+		{"authorityAttributes missing", `{"raProfileAttributes":[]}`, http.StatusUnprocessableEntity},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			stub := &certificateTypesStub{}
+			srv := certificateTypesServer(t, authority.WithCertificateTypes(stub))
 
-	status, _ := postCertificateTypes(t, srv, `{not json`)
+			status, _ := postCertificateTypes(t, srv, tc.body)
 
-	if status != http.StatusBadRequest {
-		t.Fatalf("status = %d, want 400", status)
+			if status != tc.wantStatus {
+				t.Fatalf("status = %d, want %d", status, tc.wantStatus)
+			}
+			if stub.calls != 0 {
+				t.Fatalf("provider was called %d times, want none", stub.calls)
+			}
+		})
 	}
 }
 

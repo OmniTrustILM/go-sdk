@@ -314,6 +314,11 @@ func (b *Backend) Renew(ctx context.Context, req *mdl.CertificateRenewRequestDto
 		return nil, false, err
 	}
 
+	if req.Format != nil && *req.Format != mdl.CERTIFICATEREQUESTFORMAT_PKCS10 {
+		return nil, false, shared.Invalid("VALIDATION_FAILED", "only pkcs10 CSRs are supported by this example").
+			WithProperty("format", string(*req.Format))
+	}
+
 	// The cert being renewed must be one we issued and not revoked.
 	existing, err := parseCertB64(req.ExistingCertificate)
 	if err != nil {

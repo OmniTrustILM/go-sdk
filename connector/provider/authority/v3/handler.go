@@ -103,7 +103,6 @@ func (h *Handler) Mount(r shared.Router) {
 	r.Handle(http.MethodPost, base+"/authorities/raProfile/attributes", h.listRAProfileAttributes)
 	r.Handle(http.MethodPost, base+"/authorities/crl", h.getCrl)
 	r.Handle(http.MethodPost, base+"/authorities/caCertificates", h.getCaCertificates)
-	// Authority management: certificate types (optional).
 	if h.certificateTypes != nil {
 		r.Handle(http.MethodPost, base+"/authorities/certificateTypes", h.listCertificateTypes)
 	}

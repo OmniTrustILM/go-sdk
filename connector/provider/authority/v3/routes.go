@@ -335,12 +335,20 @@ func (h *Handler) listCertificateTypes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	types, err := h.certificateTypes.CertificateTypes(r.Context(), &in)
+	var body []byte
+	if err == nil {
+		if body, err = json.Marshal(distinctCertificateTypes(h.LoggerFor(r), types)); err != nil {
+			err = fmt.Errorf("encode certificate types: %w", err)
+		}
+	}
 	shared.EmitEvent(r.Context(), eventCertificateTypes, err)
 	if err != nil {
 		shared.RenderError(w, r, err)
 		return
 	}
-	if writeErr := shared.WriteJSON(w, http.StatusOK, distinctCertificateTypes(h.LoggerFor(r), types)); writeErr != nil {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	if _, writeErr := w.Write(body); writeErr != nil {
 		h.LoggerFor(r).Error("write certificateTypes response", "err", writeErr)
 	}
 }
