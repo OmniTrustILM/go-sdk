@@ -21,7 +21,7 @@ const (
 	InterfaceCodeNotification = "notification"
 	InterfaceCodeSecret       = "secret"
 
-	InterfaceCodeContentSigningFormatting = "contentSigningFormatting"
+	InterfaceCodeSignatureFormatting = "signatureFormatting"
 )
 
 // Version constants used by interface version fields. All version strings in

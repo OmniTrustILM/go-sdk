@@ -12,11 +12,11 @@ type stubRegistrable struct{ info InterfaceInfo }
 func (s stubRegistrable) Mount(Router)             {}
 func (s stubRegistrable) Interface() InterfaceInfo { return s.info }
 
-func TestInfoListsContentSigningFormatting(t *testing.T) {
-	if InterfaceCodeContentSigningFormatting != "contentSigningFormatting" {
-		t.Fatalf("code = %q", InterfaceCodeContentSigningFormatting)
+func TestInfoListsSignatureFormatting(t *testing.T) {
+	if InterfaceCodeSignatureFormatting != "signatureFormatting" {
+		t.Fatalf("code = %q", InterfaceCodeSignatureFormatting)
 	}
-	reg := stubRegistrable{InterfaceInfo{Code: InterfaceCodeContentSigningFormatting, Version: VersionV1}}
+	reg := stubRegistrable{InterfaceInfo{Code: InterfaceCodeSignatureFormatting, Version: VersionV2}}
 	c, err := New(Register(reg))
 	if err != nil {
 		t.Fatal(err)
@@ -29,7 +29,7 @@ func TestInfoListsContentSigningFormatting(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, i := range got.Interfaces {
-		if i.Code == "contentSigningFormatting" && i.Version == "v1" {
+		if i.Code == "signatureFormatting" && i.Version == "v2" {
 			return
 		}
 	}
