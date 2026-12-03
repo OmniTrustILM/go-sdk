@@ -27,9 +27,9 @@ type CertificateRenewRequestDtoV3 struct {
 	RaProfileAttributes []RequestAttribute `json:"raProfileAttributes"`
 	// Certificate signing request, Base64-encoded. Optional when reuseKey=true.
 	Request *string `json:"request,omitempty"`
-	// CSR format
+	// Format of the request. A card verifiable certificate request always arrives with format cvc, which Core sends explicitly; an absent format means pkcs10 only
 	Format *CertificateRequestFormat `json:"format,omitempty"`
-	// Base64 of cert to renew. Serial + issuer DN parsed from this constitute the cert identity at the CA.
+	// Base64 of cert to renew. For an X.509 certificate, the serial + issuer DN parsed from it constitute the cert identity at the CA. A card verifiable certificate has neither: its identity is the holder reference + authority reference, read from the DER certificate that this field holds.
 	ExistingCertificate string `json:"existingCertificate"`
 	// When true, request (CSR) is optional. Proof-of-possession is delegated to the upstream CA's renewal policy.
 	ReuseKey *bool `json:"reuseKey,omitempty"`

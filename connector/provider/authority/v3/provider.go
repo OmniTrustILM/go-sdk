@@ -129,6 +129,18 @@ type RenewalInfoProvider interface {
 	RenewalInfo(ctx context.Context, req *mdl.CertificateRenewalInfoRequestDtoV3) (*mdl.CertificateRenewalInfoResponseDtoV3, error)
 }
 
+// CertificateTypesProvider is the optional contract behind
+// POST /v3/authorityProvider/authorities/certificateTypes. A connector that
+// issues certificates of a type other than X.509 implements it and registers it
+// with WithCertificateTypes; Core takes a connector without it for an authority
+// that issues X.509 only.
+type CertificateTypesProvider interface {
+	// CertificateTypes lists the certificate types the authority issues, or the
+	// types it issues through the RA profile when the request names one. An empty
+	// list means X.509 only. The handler leaves out a type listed more than once.
+	CertificateTypes(ctx context.Context, req *mdl.CertificateTypesRequestDtoV3) ([]mdl.SupportedCertificateTypeDtoV3, error)
+}
+
 // AuthorityMetadataProvider is the optional contract that lets
 // POST /v3/authorityProvider/authorities return metadata about the authority,
 // which Core stores and shows on the authority detail page. A connector

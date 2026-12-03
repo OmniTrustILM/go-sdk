@@ -27,7 +27,7 @@ type CertificateSignRequestDtoV3 struct {
 	RaProfileAttributes []RequestAttribute `json:"raProfileAttributes"`
 	// Certificate signing request, Base64-encoded
 	Request string `json:"request"`
-	// CSR format
+	// Format of the request. A card verifiable certificate request always arrives with format cvc, which Core sends explicitly; an absent format means pkcs10 only
 	Format *CertificateRequestFormat `json:"format,omitempty"`
 	// Issue-specific dynamic attributes (schema from /issue/attributes)
 	Attributes []RequestAttribute `json:"attributes,omitempty"`

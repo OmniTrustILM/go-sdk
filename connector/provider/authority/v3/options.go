@@ -116,6 +116,20 @@ func WithRenewalInfo(p RenewalInfoProvider) Option {
 	}
 }
 
+// WithCertificateTypes registers the provider backing
+// POST /v3/authorityProvider/authorities/certificateTypes. The route is mounted
+// only when this option is set, so a connector without it answers 404, which Core
+// takes for an authority that issues X.509 only.
+func WithCertificateTypes(p CertificateTypesProvider) Option {
+	return func(h *Handler) error {
+		if p == nil {
+			return errors.New("certificate types provider must not be nil")
+		}
+		h.certificateTypes = p
+		return nil
+	}
+}
+
 // WithAuthorityMetadata registers the provider whose metadata
 // POST /v3/authorityProvider/authorities returns. Without it the route calls
 // Provider.CheckAuthorityConnection and always answers 204.
