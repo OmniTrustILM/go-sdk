@@ -1676,8 +1676,17 @@ func TestValidateResolveKeysResponseChecksEachResult(t *testing.T) {
 	otherVersion := createFormValues()
 	otherVersion[0].RequestAttributeV3.Version = mdl.ATTRIBUTEVERSION_V2
 	misversioned.SetCreateKeyAttributes(otherVersion)
+	withDefinition := func(id, name string) mdl.KeyResolutionV2Dto {
+		values := createFormValues()
+		values[0].RequestAttributeV3.Uuid, values[0].RequestAttributeV3.Name = id, name
+		result := foundResolution("a", listedPair())
+		result.SetCreateKeyAttributes(values)
+		return result
+	}
+	const sizeUUID = "aa7df6ff-1d64-4a1a-96d6-6c7aeadfbdf3"
 	const oneVariant = "createKeyAttributes entries must populate exactly one request attribute variant"
 	const variantVersion = "createKeyAttributes entries must state the version of their variant"
+	const unnamedDefinition = "createKeyAttributes entries must carry their definition's UUID and name"
 	const unmatchedKeyData = "keyData must be absent when status is notFound or invalidHandle"
 	const unmatchedValues = "createKeyAttributes must be absent when status is notFound or invalidHandle"
 	const notAKey = "a key entry must carry a key exactly when its status is available or refused"
@@ -1707,6 +1716,12 @@ func TestValidateResolveKeysResponseChecksEachResult(t *testing.T) {
 		"a create-form value with no version":    {[]mdl.KeyResolutionV2Dto{unversioned}, variantVersion},
 		"a create-form value with another variant's version": {[]mdl.KeyResolutionV2Dto{misversioned},
 			variantVersion},
+		"a create-form value with a blank UUID": {[]mdl.KeyResolutionV2Dto{withDefinition("", "rsaKeySize")},
+			unnamedDefinition},
+		"a create-form value with a malformed UUID": {[]mdl.KeyResolutionV2Dto{withDefinition("rsa-key-size", "rsaKeySize")},
+			unnamedDefinition},
+		"a create-form value with a blank name": {[]mdl.KeyResolutionV2Dto{withDefinition(sizeUUID, " ")},
+			unnamedDefinition},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
