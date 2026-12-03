@@ -24,6 +24,7 @@ const (
 	eventCancelRevoke       = "cancel_revoke"
 	eventIdentify           = "identify"
 	eventRenewalInfo        = "renewal_info"
+	eventCertificateTypes   = "certificate_types"
 	eventCheckConnection    = "check_authority_connection"
 	eventGetCrl             = "get_crl"
 	eventGetCaCertificates  = "get_ca_certificates"
@@ -321,6 +322,35 @@ func (h *Handler) lookUpRenewalInfo(ctx context.Context, in *mdl.CertificateRene
 		err = ErrNilResponse
 	}
 	return out, err
+}
+
+// POST /v3/authorityProvider/authorities/certificateTypes
+// 200 with the certificate types (an empty array means X.509 only) | error
+// otherwise. Mounted only when WithCertificateTypes is set.
+func (h *Handler) listCertificateTypes(w http.ResponseWriter, r *http.Request) {
+	var in mdl.CertificateTypesRequestDtoV3
+	if err := shared.DecodeJSON(w, r, &in, h.MaxBytes, h.Strict); err != nil {
+		shared.EmitEvent(r.Context(), eventCertificateTypes, err)
+		shared.RenderError(w, r, err)
+		return
+	}
+	types, err := h.certificateTypes.CertificateTypes(r.Context(), &in)
+	var body []byte
+	if err == nil {
+		if body, err = json.Marshal(distinctCertificateTypes(h.LoggerFor(r), types)); err != nil {
+			err = fmt.Errorf("encode certificate types: %w", err)
+		}
+	}
+	shared.EmitEvent(r.Context(), eventCertificateTypes, err)
+	if err != nil {
+		shared.RenderError(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	if _, writeErr := w.Write(body); writeErr != nil {
+		h.LoggerFor(r).Error("write certificateTypes response", "err", writeErr)
+	}
 }
 
 // --- Authority Management ----------------------------------------------------
