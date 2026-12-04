@@ -8,8 +8,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/google/uuid"
-
 	mdl "github.com/OmniTrustILM/go-sdk/connector/model/cryptography/v2"
 	"github.com/OmniTrustILM/go-sdk/connector/shared"
 )
@@ -357,8 +355,7 @@ func namesItsDefinition(a mdl.RequestAttribute) bool {
 }
 
 func isDefinitionReference(id, name string) bool {
-	_, err := uuid.Parse(id)
-	return err == nil && strings.TrimSpace(name) != ""
+	return canonicalUUID.MatchString(id) && strings.TrimSpace(name) != ""
 }
 
 // validateResponseBatch adds @NotEmpty on each item's data to

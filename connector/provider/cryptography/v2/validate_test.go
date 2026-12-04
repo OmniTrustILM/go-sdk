@@ -1720,6 +1720,8 @@ func TestValidateResolveKeysResponseChecksEachResult(t *testing.T) {
 			unnamedDefinition},
 		"a create-form value with a malformed UUID": {[]mdl.KeyResolutionV2Dto{withDefinition("rsa-key-size", "rsaKeySize")},
 			unnamedDefinition},
+		"a create-form value with a braced UUID": {[]mdl.KeyResolutionV2Dto{withDefinition("{"+sizeUUID+"}", "rsaKeySize")},
+			unnamedDefinition},
 		"a create-form value with a blank name": {[]mdl.KeyResolutionV2Dto{withDefinition(sizeUUID, " ")},
 			unnamedDefinition},
 	}
