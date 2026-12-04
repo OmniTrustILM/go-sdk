@@ -328,6 +328,36 @@ func validateMetadataElements(as []mdl.MetadataAttribute, field string) error {
 	return nil
 }
 
+// validateRequestAttributes enforces that every RequestAttribute populates
+// exactly one oneOf arm, states that arm's version and names its definition.
+// The encoder writes V2 when both arms are set, Core picks the variant by
+// version, and it leaves out a value whose UUID and name match no definition.
+func validateRequestAttributes(as []mdl.RequestAttribute, field string) error {
+	for _, a := range as {
+		switch {
+		case (a.RequestAttributeV2 == nil) == (a.RequestAttributeV3 == nil):
+			return errResponseShape(field + " entries must populate exactly one request attribute variant")
+		case a.RequestAttributeV2 != nil && a.RequestAttributeV2.Version != mdl.ATTRIBUTEVERSION_V2,
+			a.RequestAttributeV3 != nil && a.RequestAttributeV3.Version != mdl.ATTRIBUTEVERSION_V3:
+			return errResponseShape(field + " entries must state the version of their variant")
+		case !namesItsDefinition(a):
+			return errResponseShape(field + " entries must carry their definition's UUID and name")
+		}
+	}
+	return nil
+}
+
+func namesItsDefinition(a mdl.RequestAttribute) bool {
+	if a.RequestAttributeV2 != nil {
+		return isDefinitionReference(a.RequestAttributeV2.Uuid, a.RequestAttributeV2.Name)
+	}
+	return isDefinitionReference(a.RequestAttributeV3.Uuid, a.RequestAttributeV3.Name)
+}
+
+func isDefinitionReference(id, name string) bool {
+	return canonicalUUID.MatchString(id) && strings.TrimSpace(name) != ""
+}
+
 // validateResponseBatch adds @NotEmpty on each item's data to
 // validateResponseIdentifiers.
 func validateResponseBatch(want, got, data []string, what string) error {
@@ -1125,6 +1155,12 @@ func validateResolveKeysResponse(in *mdl.ResolveKeysRequestV2Dto, out *mdl.Resol
 	for i := range out.Results {
 		result := &out.Results[i]
 		if err := validateKeyEntry(in.KeyRequestType, keyEntry{result.Status, result.Diagnostic, result.Key, result.KeyData}); err != nil {
+			return err
+		}
+		if result.CreateKeyAttributes != nil && !matchesKey(result.Status) {
+			return errResponseShape("createKeyAttributes must be absent when status is notFound or invalidHandle")
+		}
+		if err := validateRequestAttributes(result.CreateKeyAttributes, "createKeyAttributes"); err != nil {
 			return err
 		}
 	}

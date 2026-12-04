@@ -34,6 +34,8 @@ type KeyResolutionV2Dto struct {
 	KeyData *KeyDataV2 `json:"keyData,omitempty"`
 	// Identifier of the handle this result answers
 	Identifier string `json:"identifier"`
+	// Values of the connector's own create-key attributes, describing the key as the token holds it. A value may fall outside the options the create form offers. Each value must carry the UUID and name under which the connector's attribute registry (`GET /v2/attributes`) publishes its definition. The connector must not list unreadable attributes, platform-reserved attributes and attributes of `secret`, `credential` or `resource` content.
+	CreateKeyAttributes []RequestAttribute `json:"createKeyAttributes,omitempty"`
 }
 
 type _KeyResolutionV2Dto KeyResolutionV2Dto
@@ -233,6 +235,38 @@ func (o *KeyResolutionV2Dto) SetIdentifier(v string) {
 	o.Identifier = v
 }
 
+// GetCreateKeyAttributes returns the CreateKeyAttributes field value if set, zero value otherwise.
+func (o *KeyResolutionV2Dto) GetCreateKeyAttributes() []RequestAttribute {
+	if o == nil || IsNil(o.CreateKeyAttributes) {
+		var ret []RequestAttribute
+		return ret
+	}
+	return o.CreateKeyAttributes
+}
+
+// GetCreateKeyAttributesOk returns a tuple with the CreateKeyAttributes field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *KeyResolutionV2Dto) GetCreateKeyAttributesOk() ([]RequestAttribute, bool) {
+	if o == nil || IsNil(o.CreateKeyAttributes) {
+		return nil, false
+	}
+	return o.CreateKeyAttributes, true
+}
+
+// HasCreateKeyAttributes returns a boolean if a field has been set.
+func (o *KeyResolutionV2Dto) HasCreateKeyAttributes() bool {
+	if o != nil && !IsNil(o.CreateKeyAttributes) {
+		return true
+	}
+
+	return false
+}
+
+// SetCreateKeyAttributes gets a reference to the given []RequestAttribute and assigns it to the CreateKeyAttributes field.
+func (o *KeyResolutionV2Dto) SetCreateKeyAttributes(v []RequestAttribute) {
+	o.CreateKeyAttributes = v
+}
+
 func (o KeyResolutionV2Dto) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -257,6 +291,9 @@ func (o KeyResolutionV2Dto) ToMap() (map[string]interface{}, error) {
 		toSerialize["keyData"] = o.KeyData
 	}
 	toSerialize["identifier"] = o.Identifier
+	if !IsNil(o.CreateKeyAttributes) {
+		toSerialize["createKeyAttributes"] = o.CreateKeyAttributes
+	}
 	return toSerialize, nil
 }
 

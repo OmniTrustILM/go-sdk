@@ -1600,6 +1600,16 @@ func missingResolution(id string) mdl.KeyResolutionV2Dto {
 	return *mdl.NewKeyResolutionV2Dto(mdl.KEYENTRYSTATUS_NOT_FOUND, id)
 }
 
+// createFormValues holds an RSA modulus length that no create form offers. A resolution still reports it.
+func createFormValues() []mdl.RequestAttribute {
+	size := mdl.NewRequestAttributeV3("aa7df6ff-1d64-4a1a-96d6-6c7aeadfbdf3", "rsaKeySize",
+		mdl.ATTRIBUTECONTENTTYPE_INTEGER, mdl.ATTRIBUTEVERSION_V3)
+	size.Content = []mdl.BaseAttributeContentDtoV3{{
+		IntegerAttributeContentV3: mdl.NewIntegerAttributeContentV3(8192, mdl.ATTRIBUTECONTENTTYPE_INTEGER),
+	}}
+	return []mdl.RequestAttribute{mdl.RequestAttributeV3AsRequestAttribute(size)}
+}
+
 func TestValidateResolveKeysRequestRefusesWhatTheSpecForbids(t *testing.T) {
 	tooMany := make([]string, maxResolvedKeys+1)
 	for i := range tooMany {
@@ -1647,7 +1657,38 @@ func TestValidateResolveKeysResponseChecksEachResult(t *testing.T) {
 	invalidWithKeyData := missingResolution("a")
 	invalidWithKeyData.Status = mdl.KEYENTRYSTATUS_INVALID_HANDLE
 	invalidWithKeyData.SetKeyData(keyData)
+	missingWithValues := missingResolution("a")
+	missingWithValues.SetCreateKeyAttributes(createFormValues())
+	invalidWithValues := missingResolution("a")
+	invalidWithValues.Status = mdl.KEYENTRYSTATUS_INVALID_HANDLE
+	invalidWithValues.SetCreateKeyAttributes(createFormValues())
+	noVariant := foundResolution("a", listedPair())
+	noVariant.SetCreateKeyAttributes([]mdl.RequestAttribute{{}})
+	bothVariants := foundResolution("a", listedPair())
+	both := createFormValues()
+	both[0].RequestAttributeV2 = &mdl.RequestAttributeV2{Version: mdl.ATTRIBUTEVERSION_V2}
+	bothVariants.SetCreateKeyAttributes(both)
+	unversioned := foundResolution("a", listedPair())
+	noVersion := createFormValues()
+	noVersion[0].RequestAttributeV3.Version = ""
+	unversioned.SetCreateKeyAttributes(noVersion)
+	misversioned := foundResolution("a", listedPair())
+	otherVersion := createFormValues()
+	otherVersion[0].RequestAttributeV3.Version = mdl.ATTRIBUTEVERSION_V2
+	misversioned.SetCreateKeyAttributes(otherVersion)
+	withDefinition := func(id, name string) mdl.KeyResolutionV2Dto {
+		values := createFormValues()
+		values[0].RequestAttributeV3.Uuid, values[0].RequestAttributeV3.Name = id, name
+		result := foundResolution("a", listedPair())
+		result.SetCreateKeyAttributes(values)
+		return result
+	}
+	const sizeUUID = "aa7df6ff-1d64-4a1a-96d6-6c7aeadfbdf3"
+	const oneVariant = "createKeyAttributes entries must populate exactly one request attribute variant"
+	const variantVersion = "createKeyAttributes entries must state the version of their variant"
+	const unnamedDefinition = "createKeyAttributes entries must carry their definition's UUID and name"
 	const unmatchedKeyData = "keyData must be absent when status is notFound or invalidHandle"
+	const unmatchedValues = "createKeyAttributes must be absent when status is notFound or invalidHandle"
 	const notAKey = "a key entry must carry a key exactly when its status is available or refused"
 	cases := map[string]struct {
 		results []mdl.KeyResolutionV2Dto
@@ -1658,16 +1699,31 @@ func TestValidateResolveKeysResponseChecksEachResult(t *testing.T) {
 			"key resolution response identifiers must match the request identifiers"},
 		"a repeated result": {[]mdl.KeyResolutionV2Dto{missingResolution("a"), missingResolution("a")},
 			"key resolution response identifiers must be unique"},
-		"available without a key":     {[]mdl.KeyResolutionV2Dto{*availableWithoutKey}, notAKey},
-		"not found with a key":        {[]mdl.KeyResolutionV2Dto{missingWithKey}, notAKey},
-		"an unknown status":           {[]mdl.KeyResolutionV2Dto{unknownStatus}, "status must be a KeyEntryStatus"},
-		"an empty status":             {[]mdl.KeyResolutionV2Dto{emptyStatus}, "status must be a KeyEntryStatus"},
-		"not found with keyData":      {[]mdl.KeyResolutionV2Dto{missingWithKeyData}, unmatchedKeyData},
-		"invalid handle with keyData": {[]mdl.KeyResolutionV2Dto{invalidWithKeyData}, unmatchedKeyData},
+		"available without a key":                {[]mdl.KeyResolutionV2Dto{*availableWithoutKey}, notAKey},
+		"not found with a key":                   {[]mdl.KeyResolutionV2Dto{missingWithKey}, notAKey},
+		"an unknown status":                      {[]mdl.KeyResolutionV2Dto{unknownStatus}, "status must be a KeyEntryStatus"},
+		"an empty status":                        {[]mdl.KeyResolutionV2Dto{emptyStatus}, "status must be a KeyEntryStatus"},
+		"not found with keyData":                 {[]mdl.KeyResolutionV2Dto{missingWithKeyData}, unmatchedKeyData},
+		"invalid handle with keyData":            {[]mdl.KeyResolutionV2Dto{invalidWithKeyData}, unmatchedKeyData},
+		"not found with create-form values":      {[]mdl.KeyResolutionV2Dto{missingWithValues}, unmatchedValues},
+		"invalid handle with create-form values": {[]mdl.KeyResolutionV2Dto{invalidWithValues}, unmatchedValues},
 		"a secret key in a key pair resolution": {[]mdl.KeyResolutionV2Dto{*secretResult},
 			"key listing must return only keys of the requested key request type"},
 		"an ambiguous handle": {[]mdl.KeyResolutionV2Dto{foundResolution("a", ambiguous)},
 			"a listed key's metadata must be an unambiguous handle"},
+		"a create-form value with no variant":    {[]mdl.KeyResolutionV2Dto{noVariant}, oneVariant},
+		"a create-form value with both variants": {[]mdl.KeyResolutionV2Dto{bothVariants}, oneVariant},
+		"a create-form value with no version":    {[]mdl.KeyResolutionV2Dto{unversioned}, variantVersion},
+		"a create-form value with another variant's version": {[]mdl.KeyResolutionV2Dto{misversioned},
+			variantVersion},
+		"a create-form value with a blank UUID": {[]mdl.KeyResolutionV2Dto{withDefinition("", "rsaKeySize")},
+			unnamedDefinition},
+		"a create-form value with a malformed UUID": {[]mdl.KeyResolutionV2Dto{withDefinition("rsa-key-size", "rsaKeySize")},
+			unnamedDefinition},
+		"a create-form value with a braced UUID": {[]mdl.KeyResolutionV2Dto{withDefinition("{"+sizeUUID+"}", "rsaKeySize")},
+			unnamedDefinition},
+		"a create-form value with a blank name": {[]mdl.KeyResolutionV2Dto{withDefinition(sizeUUID, " ")},
+			unnamedDefinition},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -1682,6 +1738,7 @@ func TestValidateResolveKeysResponseAcceptsEveryStatus(t *testing.T) {
 	refused := foundResolution("r", listedPair())
 	refused.Status = mdl.KEYENTRYSTATUS_REFUSED
 	refused.SetDiagnostic("CKA_SIGN is false")
+	refused.SetCreateKeyAttributes(createFormValues())
 	results := []mdl.KeyResolutionV2Dto{foundResolution("a", listedPair()), refused}
 	for i, status := range []mdl.KeyEntryStatus{
 		mdl.KEYENTRYSTATUS_NOT_FOUND, mdl.KEYENTRYSTATUS_UNADDRESSABLE,

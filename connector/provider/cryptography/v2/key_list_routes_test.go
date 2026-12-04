@@ -465,6 +465,35 @@ func TestResolveKeysReturnsADiagnostic(t *testing.T) {
 
 const refusedDiagnostic = "CKA_SIGN is false"
 
+func TestResolveKeysReturnsTheCreateFormValues(t *testing.T) {
+	described := `{"identifier":"a","status":"available","key":` + listedKeyPair("0a") + `,"createKeyAttributes":[` +
+		`{"uuid":"` + rsaKeySizeUUID + `","name":"rsaKeySize","contentType":"integer","version":"v3",` +
+		`"content":[{"contentType":"integer","data":8192}]}]}`
+	srv := newKeyListServer(t, &stubKeyList{results: resolution(t, described)})
+
+	rec := post(t, srv, resolveKeysPath, resolveBody(resolvePairs, resolveHandle("a", "0a")))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body %s", rec.Code, rec.Body.String())
+	}
+	var got mdl.ResolveKeysResponseV2Dto
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	values := got.Results[0].CreateKeyAttributes
+	if len(values) != 1 || values[0].RequestAttributeV3 == nil {
+		t.Fatalf("create-form values = %+v, want one v3 value", values)
+	}
+	size := values[0].RequestAttributeV3
+	if size.Uuid != rsaKeySizeUUID || size.Version != mdl.ATTRIBUTEVERSION_V3 || len(size.Content) != 1 ||
+		size.Content[0].IntegerAttributeContentV3 == nil || size.Content[0].IntegerAttributeContentV3.Data != 8192 {
+		t.Errorf("create-form value = %+v, want rsaKeySize 8192 under its definition's UUID", size)
+	}
+}
+
+// rsaKeySizeUUID names an RSA size definition. Its value, 8192, is a size no create form offers.
+const rsaKeySizeUUID = "aa7df6ff-1d64-4a1a-96d6-6c7aeadfbdf3"
+
 func TestResolveKeysRendersTheRefusalOfAKeyTypeTheProviderCannotList(t *testing.T) {
 	srv := newKeyListServer(t, &stubKeyList{resolveErr: cryptography.ErrKeyTypeNotListable})
 
