@@ -91,8 +91,8 @@ type definition struct {
 	Properties  struct {
 		Group string `json:"group"`
 	} `json:"properties"`
-	raw     []byte
-	request bool
+	raw            []byte
+	signingRequest bool
 }
 
 func define(a mdl.BaseAttributeDto) (definition, error) {
@@ -129,29 +129,30 @@ func defineAll(list []mdl.BaseAttributeDto) ([]definition, error) {
 }
 
 // checkAttributes checks one operation's definitions; seen carries the
-// definition each name had in the operations checked before. Only
-// computeDtbs may list request attributes, a request attribute's name may not
-// be a profile attribute of any operation, and a UUID names one attribute.
+// definition each name had in the operations checked before. Only computeDtbs
+// may list signing request attributes, a signing request attribute's name may
+// not be a signing profile attribute of any operation, and a UUID names one
+// attribute.
 func checkAttributes(op Operation, a Attributes, seen map[string]definition) error {
-	if len(a.Request) > 0 && op != mdl.SIGNATUREFORMATTINGOPERATION_COMPUTE_DTBS {
-		return errors.New("only computeDtbs may list request attributes")
+	if len(a.SigningRequest) > 0 && op != mdl.SIGNATUREFORMATTINGOPERATION_COMPUTE_DTBS {
+		return errors.New("only computeDtbs may list signing request attributes")
 	}
-	profile, err := defineAll(a.Profile)
+	signingProfile, err := defineAll(a.SigningProfile)
 	if err != nil {
 		return err
 	}
-	request, err := defineAll(a.Request)
+	signingRequest, err := defineAll(a.SigningRequest)
 	if err != nil {
 		return err
 	}
-	if err := checkRequestAttributes(profile, request); err != nil {
+	if err := checkSigningRequestAttributes(signingProfile, signingRequest); err != nil {
 		return err
 	}
-	for _, d := range append(profile, request...) {
+	for _, d := range append(signingProfile, signingRequest...) {
 		prev, ok := seen[d.Name]
 		switch {
-		case ok && prev.request != d.request:
-			return fmt.Errorf("attribute %q is a profile attribute of one operation and a request attribute of another", d.Name)
+		case ok && prev.signingRequest != d.signingRequest:
+			return fmt.Errorf("attribute %q is a signing profile attribute of one operation and a signing request attribute of another", d.Name)
 		case ok && !bytes.Equal(prev.raw, d.raw):
 			return fmt.Errorf("attribute %q has two different definitions", d.Name)
 		}
@@ -163,24 +164,25 @@ func checkAttributes(op Operation, a Attributes, seen map[string]definition) err
 	return nil
 }
 
-// checkRequestAttributes marks the request definitions and checks them against
-// one operation's profile definitions. A request attribute's group shares the
-// namespace of request attribute names, as a signing profile allows either by name.
-func checkRequestAttributes(profile, request []definition) error {
-	requestNames := make(map[string]bool, len(request))
-	for i := range request {
-		request[i].request = true
-		requestNames[request[i].Name] = true
+// checkSigningRequestAttributes marks the signing request definitions and checks
+// them against one operation's signing profile definitions. A signing request
+// attribute's group needs a name apart from every signing request attribute,
+// because a signing profile allows either by name.
+func checkSigningRequestAttributes(signingProfile, signingRequest []definition) error {
+	signingRequestNames := make(map[string]bool, len(signingRequest))
+	for i := range signingRequest {
+		signingRequest[i].signingRequest = true
+		signingRequestNames[signingRequest[i].Name] = true
 	}
-	for _, d := range request {
-		if slices.ContainsFunc(profile, func(p definition) bool { return p.Name == d.Name }) {
-			return fmt.Errorf("attribute %q is both a profile and a request attribute", d.Name)
+	for _, d := range signingRequest {
+		if slices.ContainsFunc(signingProfile, func(p definition) bool { return p.Name == d.Name }) {
+			return fmt.Errorf("attribute %q is both a signing profile and a signing request attribute", d.Name)
 		}
 		if d.Type != mdl.ATTRIBUTETYPE_DATA {
-			return fmt.Errorf("request attribute %q must be a data attribute", d.Name)
+			return fmt.Errorf("signing request attribute %q must be a data attribute", d.Name)
 		}
-		if group := d.Properties.Group; requestNames[group] {
-			return fmt.Errorf("request attribute %q is in group %q, which also names a request attribute", d.Name, group)
+		if group := d.Properties.Group; signingRequestNames[group] {
+			return fmt.Errorf("signing request attribute %q is in group %q, which also names a signing request attribute", d.Name, group)
 		}
 	}
 	return nil

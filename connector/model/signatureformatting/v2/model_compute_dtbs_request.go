@@ -34,8 +34,8 @@ type ComputeDtbsRequest struct {
 	SigningTime time.Time `json:"signingTime"`
 	// Signature algorithm the platform's signer will use. A connector MUST build the data-to-be-signed bytes for exactly this algorithm and MUST NOT substitute one of its own. A connector that cannot format for this algorithm MUST answer 422 with errorCode PARAMETER_UNSUPPORTED, naming the algorithms it does support.
 	SignatureAlgorithm SignatureAlgorithm `json:"signatureAlgorithm"`
-	// Values the signing request sets for request attributes, each allowed by the Signing Profile and checked against its definition. The connector must merge them over `formattingAttributes`, the request winning, and carry the merged result to embedSignatureValue in `formattingContext`. May be an empty list, but must be present.
-	RequestAttributes []RequestAttribute `json:"requestAttributes"`
+	// Signing request attribute values set by the signing request, each attribute allowed by the Signing Profile and checked against its definition. The connector must merge them over `formattingAttributes`, the request winning, and carry the merged result to embedSignatureValue in `formattingContext`. May be an empty list, but must be present.
+	SigningRequestAttributes []RequestAttribute `json:"signingRequestAttributes"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -45,7 +45,7 @@ type _ComputeDtbsRequest ComputeDtbsRequest
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewComputeDtbsRequest(family string, formattingAttributes []RequestAttribute, document DocumentTransfer, signerCertificateChain []string, signingTime time.Time, signatureAlgorithm SignatureAlgorithm, requestAttributes []RequestAttribute) *ComputeDtbsRequest {
+func NewComputeDtbsRequest(family string, formattingAttributes []RequestAttribute, document DocumentTransfer, signerCertificateChain []string, signingTime time.Time, signatureAlgorithm SignatureAlgorithm, signingRequestAttributes []RequestAttribute) *ComputeDtbsRequest {
 	this := ComputeDtbsRequest{}
 	this.Family = family
 	this.FormattingAttributes = formattingAttributes
@@ -53,7 +53,7 @@ func NewComputeDtbsRequest(family string, formattingAttributes []RequestAttribut
 	this.SignerCertificateChain = signerCertificateChain
 	this.SigningTime = signingTime
 	this.SignatureAlgorithm = signatureAlgorithm
-	this.RequestAttributes = requestAttributes
+	this.SigningRequestAttributes = signingRequestAttributes
 	return &this
 }
 
@@ -209,28 +209,28 @@ func (o *ComputeDtbsRequest) SetSignatureAlgorithm(v SignatureAlgorithm) {
 	o.SignatureAlgorithm = v
 }
 
-// GetRequestAttributes returns the RequestAttributes field value
-func (o *ComputeDtbsRequest) GetRequestAttributes() []RequestAttribute {
+// GetSigningRequestAttributes returns the SigningRequestAttributes field value
+func (o *ComputeDtbsRequest) GetSigningRequestAttributes() []RequestAttribute {
 	if o == nil {
 		var ret []RequestAttribute
 		return ret
 	}
 
-	return o.RequestAttributes
+	return o.SigningRequestAttributes
 }
 
-// GetRequestAttributesOk returns a tuple with the RequestAttributes field value
+// GetSigningRequestAttributesOk returns a tuple with the SigningRequestAttributes field value
 // and a boolean to check if the value has been set.
-func (o *ComputeDtbsRequest) GetRequestAttributesOk() ([]RequestAttribute, bool) {
+func (o *ComputeDtbsRequest) GetSigningRequestAttributesOk() ([]RequestAttribute, bool) {
 	if o == nil {
 		return nil, false
 	}
-	return o.RequestAttributes, true
+	return o.SigningRequestAttributes, true
 }
 
-// SetRequestAttributes sets field value
-func (o *ComputeDtbsRequest) SetRequestAttributes(v []RequestAttribute) {
-	o.RequestAttributes = v
+// SetSigningRequestAttributes sets field value
+func (o *ComputeDtbsRequest) SetSigningRequestAttributes(v []RequestAttribute) {
+	o.SigningRequestAttributes = v
 }
 
 func (o ComputeDtbsRequest) MarshalJSON() ([]byte, error) {
@@ -249,7 +249,7 @@ func (o ComputeDtbsRequest) ToMap() (map[string]interface{}, error) {
 	toSerialize["signerCertificateChain"] = o.SignerCertificateChain
 	toSerialize["signingTime"] = o.SigningTime
 	toSerialize["signatureAlgorithm"] = o.SignatureAlgorithm
-	toSerialize["requestAttributes"] = o.RequestAttributes
+	toSerialize["signingRequestAttributes"] = o.SigningRequestAttributes
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value
@@ -269,7 +269,7 @@ func (o *ComputeDtbsRequest) UnmarshalJSON(data []byte) (err error) {
 		"signerCertificateChain",
 		"signingTime",
 		"signatureAlgorithm",
-		"requestAttributes",
+		"signingRequestAttributes",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -305,7 +305,7 @@ func (o *ComputeDtbsRequest) UnmarshalJSON(data []byte) (err error) {
 		delete(additionalProperties, "signerCertificateChain")
 		delete(additionalProperties, "signingTime")
 		delete(additionalProperties, "signatureAlgorithm")
-		delete(additionalProperties, "requestAttributes")
+		delete(additionalProperties, "signingRequestAttributes")
 		o.AdditionalProperties = additionalProperties
 	}
 
