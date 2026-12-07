@@ -44,6 +44,10 @@ func TestNewHandler(t *testing.T) {
 		{"too many levels", func() Provider {
 			return newBasic(levelSigned, levelTimestamped, levelLongTerm, levelArchival, levelArchival)
 		}, `level 5 is "archival"`},
+		{"unnamed level", func() Provider { return withFamily(func(f *Family) { f.Levels[0].Name = nil }) }, ""},
+		{"blank level name", func() Provider {
+			return withFamily(func(f *Family) { f.Levels[0].Name = mdl.PtrString(" ") })
+		}, `level "signed" has a blank name`},
 		{"no transfer modes", func() Provider { return withFamily(func(f *Family) { f.TransferModes = nil }) }, "no transfer modes"},
 		{"name in both lists", func() Provider {
 			return withAttrs(computeDtbs, Attributes{SigningProfile: list(str("a", "A")), SigningRequest: list(str("a", "A"))})

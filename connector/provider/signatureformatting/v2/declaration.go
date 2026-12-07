@@ -75,6 +75,9 @@ func checkFamily(f Family) error {
 		if i >= len(levelOrder) || l.Level != levelOrder[i] {
 			return fmt.Errorf("level %d is %q: levels follow %v in order, each once, without gaps", i+1, l.Level, levelOrder)
 		}
+		if l.Name != nil && strings.TrimSpace(*l.Name) == "" {
+			return fmt.Errorf("level %q has a blank name: give it a name or leave the name out", l.Level)
+		}
 	}
 	if len(f.TransferModes) == 0 {
 		return errors.New("family declares no transfer modes")

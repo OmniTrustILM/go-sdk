@@ -1,7 +1,7 @@
 /*
 Signature Formatting Provider v2 API
 
-REST API for implementations of custom v2 Signature Formatting Provider
+REST API for implementations of custom Signature Formatting Provider v2 for content signing
 
 API version: 2.21.0-SNAPSHOT
 Contact: ilm@omnitrust.com
@@ -19,12 +19,12 @@ import (
 // checks if the SignatureLevelDeclaration type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &SignatureLevelDeclaration{}
 
-// SignatureLevelDeclaration Level a family reaches, with the name the family gives it
+// SignatureLevelDeclaration Level a family reaches, with any name the family gives it
 type SignatureLevelDeclaration struct {
 	// Level reached
 	Level SignatureLevel `json:"level"`
-	// Name the family gives the level
-	Name string `json:"name"`
+	// Name the family gives the level, such as `PAdES-B-T`; a connector may leave it out, and Core always fills it in its own API
+	Name *string `json:"name,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -34,10 +34,9 @@ type _SignatureLevelDeclaration SignatureLevelDeclaration
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewSignatureLevelDeclaration(level SignatureLevel, name string) *SignatureLevelDeclaration {
+func NewSignatureLevelDeclaration(level SignatureLevel) *SignatureLevelDeclaration {
 	this := SignatureLevelDeclaration{}
 	this.Level = level
-	this.Name = name
 	return &this
 }
 
@@ -73,28 +72,36 @@ func (o *SignatureLevelDeclaration) SetLevel(v SignatureLevel) {
 	o.Level = v
 }
 
-// GetName returns the Name field value
+// GetName returns the Name field value if set, zero value otherwise.
 func (o *SignatureLevelDeclaration) GetName() string {
-	if o == nil {
+	if o == nil || IsNil(o.Name) {
 		var ret string
 		return ret
 	}
-
-	return o.Name
+	return *o.Name
 }
 
-// GetNameOk returns a tuple with the Name field value
+// GetNameOk returns a tuple with the Name field value if set, nil otherwise
 // and a boolean to check if the value has been set.
 func (o *SignatureLevelDeclaration) GetNameOk() (*string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.Name) {
 		return nil, false
 	}
-	return &o.Name, true
+	return o.Name, true
 }
 
-// SetName sets field value
+// HasName returns a boolean if a field has been set.
+func (o *SignatureLevelDeclaration) HasName() bool {
+	if o != nil && !IsNil(o.Name) {
+		return true
+	}
+
+	return false
+}
+
+// SetName gets a reference to the given string and assigns it to the Name field.
 func (o *SignatureLevelDeclaration) SetName(v string) {
-	o.Name = v
+	o.Name = &v
 }
 
 func (o SignatureLevelDeclaration) MarshalJSON() ([]byte, error) {
@@ -108,7 +115,9 @@ func (o SignatureLevelDeclaration) MarshalJSON() ([]byte, error) {
 func (o SignatureLevelDeclaration) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
 	toSerialize["level"] = o.Level
-	toSerialize["name"] = o.Name
+	if !IsNil(o.Name) {
+		toSerialize["name"] = o.Name
+	}
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value
@@ -123,7 +132,6 @@ func (o *SignatureLevelDeclaration) UnmarshalJSON(data []byte) (err error) {
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
 		"level",
-		"name",
 	}
 
 	allProperties := make(map[string]interface{})
