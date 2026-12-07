@@ -18,9 +18,6 @@ The family has no real format. It declares one profile attribute of
 - `embedSignatureValue` returns the formatting context followed by the signature
   value, as `application/octet-stream`.
 
-Operations above the signed level, such as `extendToLevel`, are answered with
-422 `PARAMETER_UNSUPPORTED`.
-
 ## Tests
 
 Run its Docker-backed HTTP integration tests with:

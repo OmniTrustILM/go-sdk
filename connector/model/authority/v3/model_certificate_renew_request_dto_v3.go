@@ -37,7 +37,7 @@ type CertificateRenewRequestDtoV3 struct {
 	Attributes []RequestAttribute `json:"attributes,omitempty"`
 	// Optional connector-defined metadata returned by the original issue/renew/register response. Replayed here so a stateless connector can resolve the upstream end-entity without an extra lookup.
 	Meta []MetadataAttribute `json:"meta,omitempty"`
-	// Optional structured request content (typed RDNs, SANs, extensions). Present ONLY when the connector advertises the CERTIFICATE_REQUEST_STRUCTURED feature flag. When present it is the authoritative source of subject identity and extensions for this renewal; otherwise identity is derived from existingCertificate (serial + issuer DN) as documented above.
+	// Optional structured request content (typed RDNs, SANs, extensions). Present ONLY when the connector advertises the CERTIFICATE_REQUEST_STRUCTURED feature flag. When present it is the authoritative source of subject identity and extensions for this renewal; otherwise identity is derived from existingCertificate as documented above.
 	RequestContent *X509RequestContent `json:"requestContent,omitempty"`
 	AdditionalProperties map[string]interface{}
 }

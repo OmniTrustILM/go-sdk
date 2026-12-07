@@ -1,7 +1,7 @@
 /*
 Signature Formatting Provider v2 API
 
-REST API for implementations of custom v2 Signature Formatting Provider
+REST API for implementations of custom Signature Formatting Provider v2 for content signing
 
 API version: 2.21.0-SNAPSHOT
 Contact: ilm@omnitrust.com
@@ -33,6 +33,10 @@ type SignatureFamilyDeclaration struct {
 	TransferModes []DocumentTransferMode `json:"transferModes"`
 	// Signature algorithms the family supports, at least one; absent when the family accepts every algorithm the platform can sign with
 	SignatureAlgorithms []SignatureAlgorithm `json:"signatureAlgorithms,omitempty"`
+	// Supported signature algorithms for timestamp tokens which the family embeds. Absent when the family leaves them unspecified.
+	TimestampSignatureAlgorithms []SignatureAlgorithm `json:"timestampSignatureAlgorithms,omitempty"`
+	// Digest algorithms the family uses for timestamp imprints. The family must list exactly the digests it may use, as a timestamp source must accept each of them. Absent when the family leaves them unspecified.
+	TimestampImprintDigestAlgorithms []DigestAlgorithm `json:"timestampImprintDigestAlgorithms,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -219,6 +223,70 @@ func (o *SignatureFamilyDeclaration) SetSignatureAlgorithms(v []SignatureAlgorit
 	o.SignatureAlgorithms = v
 }
 
+// GetTimestampSignatureAlgorithms returns the TimestampSignatureAlgorithms field value if set, zero value otherwise.
+func (o *SignatureFamilyDeclaration) GetTimestampSignatureAlgorithms() []SignatureAlgorithm {
+	if o == nil || IsNil(o.TimestampSignatureAlgorithms) {
+		var ret []SignatureAlgorithm
+		return ret
+	}
+	return o.TimestampSignatureAlgorithms
+}
+
+// GetTimestampSignatureAlgorithmsOk returns a tuple with the TimestampSignatureAlgorithms field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *SignatureFamilyDeclaration) GetTimestampSignatureAlgorithmsOk() ([]SignatureAlgorithm, bool) {
+	if o == nil || IsNil(o.TimestampSignatureAlgorithms) {
+		return nil, false
+	}
+	return o.TimestampSignatureAlgorithms, true
+}
+
+// HasTimestampSignatureAlgorithms returns a boolean if a field has been set.
+func (o *SignatureFamilyDeclaration) HasTimestampSignatureAlgorithms() bool {
+	if o != nil && !IsNil(o.TimestampSignatureAlgorithms) {
+		return true
+	}
+
+	return false
+}
+
+// SetTimestampSignatureAlgorithms gets a reference to the given []SignatureAlgorithm and assigns it to the TimestampSignatureAlgorithms field.
+func (o *SignatureFamilyDeclaration) SetTimestampSignatureAlgorithms(v []SignatureAlgorithm) {
+	o.TimestampSignatureAlgorithms = v
+}
+
+// GetTimestampImprintDigestAlgorithms returns the TimestampImprintDigestAlgorithms field value if set, zero value otherwise.
+func (o *SignatureFamilyDeclaration) GetTimestampImprintDigestAlgorithms() []DigestAlgorithm {
+	if o == nil || IsNil(o.TimestampImprintDigestAlgorithms) {
+		var ret []DigestAlgorithm
+		return ret
+	}
+	return o.TimestampImprintDigestAlgorithms
+}
+
+// GetTimestampImprintDigestAlgorithmsOk returns a tuple with the TimestampImprintDigestAlgorithms field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *SignatureFamilyDeclaration) GetTimestampImprintDigestAlgorithmsOk() ([]DigestAlgorithm, bool) {
+	if o == nil || IsNil(o.TimestampImprintDigestAlgorithms) {
+		return nil, false
+	}
+	return o.TimestampImprintDigestAlgorithms, true
+}
+
+// HasTimestampImprintDigestAlgorithms returns a boolean if a field has been set.
+func (o *SignatureFamilyDeclaration) HasTimestampImprintDigestAlgorithms() bool {
+	if o != nil && !IsNil(o.TimestampImprintDigestAlgorithms) {
+		return true
+	}
+
+	return false
+}
+
+// SetTimestampImprintDigestAlgorithms gets a reference to the given []DigestAlgorithm and assigns it to the TimestampImprintDigestAlgorithms field.
+func (o *SignatureFamilyDeclaration) SetTimestampImprintDigestAlgorithms(v []DigestAlgorithm) {
+	o.TimestampImprintDigestAlgorithms = v
+}
+
 func (o SignatureFamilyDeclaration) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -238,6 +306,12 @@ func (o SignatureFamilyDeclaration) ToMap() (map[string]interface{}, error) {
 	toSerialize["transferModes"] = o.TransferModes
 	if !IsNil(o.SignatureAlgorithms) {
 		toSerialize["signatureAlgorithms"] = o.SignatureAlgorithms
+	}
+	if !IsNil(o.TimestampSignatureAlgorithms) {
+		toSerialize["timestampSignatureAlgorithms"] = o.TimestampSignatureAlgorithms
+	}
+	if !IsNil(o.TimestampImprintDigestAlgorithms) {
+		toSerialize["timestampImprintDigestAlgorithms"] = o.TimestampImprintDigestAlgorithms
 	}
 
 	for key, value := range o.AdditionalProperties {
@@ -291,6 +365,8 @@ func (o *SignatureFamilyDeclaration) UnmarshalJSON(data []byte) (err error) {
 		delete(additionalProperties, "levels")
 		delete(additionalProperties, "transferModes")
 		delete(additionalProperties, "signatureAlgorithms")
+		delete(additionalProperties, "timestampSignatureAlgorithms")
+		delete(additionalProperties, "timestampImprintDigestAlgorithms")
 		o.AdditionalProperties = additionalProperties
 	}
 

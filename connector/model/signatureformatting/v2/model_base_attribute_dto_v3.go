@@ -1,7 +1,7 @@
 /*
 Signature Formatting Provider v2 API
 
-REST API for implementations of custom v2 Signature Formatting Provider
+REST API for implementations of custom Signature Formatting Provider v2 for content signing
 
 API version: 2.21.0-SNAPSHOT
 Contact: ilm@omnitrust.com
