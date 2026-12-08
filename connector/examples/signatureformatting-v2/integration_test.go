@@ -58,7 +58,7 @@ func TestSignatureFormattingV2InfoHealthAndDeclaration(t *testing.T) {
 		t.Fatalf("%+v", f)
 	}
 	var attrs mdl.SignatureFormattingAttributes
-	if status := h.GetJSON(t, "GET", formatting+"/computeDtbs/attributes?family=demo", nil, &attrs); status != 200 || len(attrs.ProfileAttributes) != 1 || len(attrs.RequestAttributes) != 0 {
+	if status := h.GetJSON(t, "GET", formatting+"/computeDtbs/attributes?family=demo", nil, &attrs); status != 200 || len(attrs.SigningProfileAttributes) != 1 || len(attrs.SigningRequestAttributes) != 0 {
 		t.Fatalf("%d %+v", status, attrs)
 	}
 	h.AssertLogsConform(t)
@@ -70,13 +70,13 @@ func TestSignatureFormattingV2ComputeAndEmbed(t *testing.T) {
 	digest := sha256.Sum256(document)
 	dtbs := append([]byte("PFX-"), digest[:]...)
 	compute := map[string]any{
-		"family":                 "demo",
-		"document":               map[string]any{"transferMode": "inline", "document": b64(document)},
-		"signerCertificateChain": []string{b64([]byte("cert"))},
-		"signingTime":            "2026-01-01T00:00:00Z",
-		"signatureAlgorithm":     "SHA256withRSA",
-		"targetLevel":            "signed",
-		"requestAttributes":      []any{},
+		"family":                   "demo",
+		"document":                 map[string]any{"transferMode": "inline", "document": b64(document)},
+		"signerCertificateChain":   []string{b64([]byte("cert"))},
+		"signingTime":              "2026-01-01T00:00:00Z",
+		"signatureAlgorithm":       "SHA256withRSA",
+		"targetLevel":              "signed",
+		"signingRequestAttributes": []any{},
 		"formattingAttributes": []any{map[string]any{
 			"uuid": "5b0c3f1e-7a54-4c1d-9d38-2f6a1c8e4b70", "name": "prefix", "version": "v3", "contentType": "string",
 			"content": []any{map[string]any{"contentType": "string", "data": "PFX-"}},
