@@ -361,17 +361,25 @@ func TestBodiesThatAreNotRequests(t *testing.T) {
 		})
 	}
 	for name, b := range map[string]any{
-		"wrong field type":  dtbsBody.with("family", 5),
-		"null signing time": dtbsBody.with("signingTime", nil),
+		"wrong field type":              dtbsBody.with("family", 5),
+		"null signing time":             dtbsBody.with("signingTime", nil),
+		"attribute without contentType": dtbsBody.with("signingRequestAttributes", []any{attributeV3(body{"data": "x"})}),
 	} {
 		t.Run(name, func(t *testing.T) { wantProblem(t, post(t, c, "computeDtbs", b), 422, "VALIDATION_FAILED") })
 	}
 	for name, b := range map[string]any{
-		"unknown algorithm code": dtbsBody.with("signatureAlgorithm", "SHA1withDSA"),
-		"unknown level code":     dtbsBody.with("targetLevel", "platinum"),
+		"unknown algorithm code":        dtbsBody.with("signatureAlgorithm", "SHA1withDSA"),
+		"unknown level code":            dtbsBody.with("targetLevel", "platinum"),
+		"unknown attribute version":     dtbsBody.with("signingRequestAttributes", []any{body{"uuid": "u", "name": "n", "contentType": "string", "version": "v4"}}),
+		"unknown attribute contentType": dtbsBody.with("signingRequestAttributes", []any{attributeV3(body{"data": "x", "contentType": "colour"})}),
 	} {
 		t.Run(name, func(t *testing.T) { wantProblem(t, post(t, c, "computeDtbs", b), 400, "BAD_REQUEST") })
 	}
+}
+
+// attributeV3 is a well-formed v3 signing request attribute carrying one content item.
+func attributeV3(content body) body {
+	return body{"uuid": "u", "name": "n", "contentType": "string", "version": "v3", "content": []any{content}}
 }
 
 func TestComputeDtbsRejections(t *testing.T) {

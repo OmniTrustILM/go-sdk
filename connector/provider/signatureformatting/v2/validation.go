@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -139,7 +140,7 @@ func (h *Handler) decode(w http.ResponseWriter, r *http.Request, v any) error {
 	if se.Status == http.StatusBadRequest && se.Cause != nil && isTransferModeError(se.Cause) {
 		return shared.BadRequest("BAD_REQUEST", "a document must carry a transferMode of inline or digestOnly").WithCause(err)
 	}
-	if se.Status == http.StatusBadRequest && se.Cause != nil && isUnknownEnumCode(se.Cause) {
+	if se.Status == http.StatusBadRequest && se.Cause != nil && (isUnknownEnumCode(se.Cause) || isUnknownDiscriminator(se.Cause)) {
 		return shared.BadRequest("BAD_REQUEST", "a value is outside the published enum values: %v", se.Cause).WithCause(err)
 	}
 	if se.Status == http.StatusBadRequest && (se.ErrorCode != "INVALID_JSON" || se.Cause == nil || isSyntaxError(se.Cause)) {
@@ -173,6 +174,17 @@ const generatedEnumRefusal = " is not a valid "
 // generated enum.
 func isUnknownEnumCode(err error) bool {
 	return strings.Contains(err.Error(), generatedEnumRefusal)
+}
+
+// generatedDiscriminatorRefusal matches how a generated oneOf decoder words a
+// discriminator value it does not list: `<Type>: unknown <field> "<value>"`. An
+// empty value is a missing field, which stays a validation failure.
+var generatedDiscriminatorRefusal = regexp.MustCompile(`: unknown \w+ "[^"]`)
+
+// isUnknownDiscriminator reports whether a decode failed on a discriminator
+// value outside a generated oneOf, such as an attribute's version or contentType.
+func isUnknownDiscriminator(err error) bool {
+	return generatedDiscriminatorRefusal.MatchString(err.Error())
 }
 
 func (h *Handler) unsupportedLevel(level mdl.SignatureLevel) error {
