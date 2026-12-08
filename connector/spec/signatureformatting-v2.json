@@ -163,7 +163,7 @@
     },
     {
       "name": "Signature Formatting Provider v2",
-      "description": "Configuration of a connector that advertises the signatureFormatting v2 interface with the contentSigning feature flag on /v2/info. The connector serves its signing operations under the Content Signing v2 contract. The declaration route lists the families the connector serves, and every route that takes a family MUST reject any other well-formed family with 422 (errorCode `PARAMETER_UNSUPPORTED`).\n\nEach of the seven signature-level operations has an attribute schema per family, read from this contract's /{operation}/attributes route. The status and cancel routes of an asynchronous extension take the tracking handle alone. A schema lists profile attributes and request attributes. The platform collects those schemas when a Signing Profile is configured and replays the operator's values in formattingAttributes on every call; computeDtbs also receives the signing request's values in requestAttributes. When saving a signing profile, the platform sends the operator's values to validateProfile. The connector judges them there as a whole set.\n\nA Signing Profile holds one flat set of attribute values, not one set per operation. The platform merges the schemas of every operation that profile can reach into a single set, keyed by attribute name. It sends that whole set to every operation. Which operations are reachable depends on the level the profile is configured up to.\n\nTwo consequences bind a connector. First, an operation MUST ignore any name in formattingAttributes that its own schema does not declare, rather than rejecting it: that name belongs to a sibling operation. The platform has already refused, at profile save, any name no reachable operation declares. Second, an attribute declared by more than one operation MUST carry an identical definition in every schema that lists it. The operator configures it once, and both operations receive that one value. For compute/embed twins that is the point rather than a limitation. An imprint computed under one digest algorithm must be embedded expecting the same one, and a single shared attribute makes that true by construction."
+      "description": "Configuration of a connector that advertises the signatureFormatting v2 interface with the contentSigning feature flag on /v2/info. The connector serves its signing operations under the Content Signing v2 contract. The declaration route lists the families the connector serves, and every route that takes a family MUST reject any other well-formed family with 422 (errorCode `PARAMETER_UNSUPPORTED`).\n\nEach of the seven signature-level operations has an attribute schema per family, read from this contract's /{operation}/attributes route. The status and cancel routes of an asynchronous extension take the tracking handle alone. A schema lists signing profile attributes and signing request attributes. The platform collects those schemas when a Signing Profile is configured and replays the operator's values in formattingAttributes on every call; computeDtbs also receives the signing request's values in signingRequestAttributes. When saving a signing profile, the platform sends the operator's values to validateProfile. The connector judges them there as a whole set.\n\nA Signing Profile holds one flat set of attribute values, not one set per operation. The platform merges the schemas of every operation that profile can reach into a single set, keyed by attribute name. It sends that whole set to every operation. Which operations are reachable depends on the level the profile is configured up to.\n\nTwo consequences bind a connector. First, an operation MUST ignore any name in formattingAttributes that its own schema does not declare, rather than rejecting it: that name belongs to a sibling operation. The platform has already refused, at profile save, any name no reachable operation declares. Second, an attribute declared by more than one operation MUST carry an identical definition in every schema that lists it. The operator configures it once, and both operations receive that one value. For compute/embed twins that is the point rather than a limitation. An imprint computed under one digest algorithm must be embedded expecting the same one, and a single shared attribute makes that true by construction."
     },
     {
       "name": "Content Signing v2",
@@ -177,7 +177,7 @@
           "Signature Formatting Provider v2"
         ],
         "summary": "Validate a Signing Profile",
-        "description": "Returns the connector's judgement of a Signing Profile's attribute values taken as a whole: the problems it finds, each naming one attribute, and the document transfer modes the values allow. The platform calls it before it saves a profile and refuses the save while any error remains. It stores the allowed transfer modes with the profile.\n\n`allowedRequestAttributes` names what a signing request may set, so the connector can tell whether a request may supply an optional value the profile leaves unset. The platform calls it only with a value for every required attribute, request attributes included. The connector MUST answer a profile it cannot use with errors in a 200, keeping 422 for a request it cannot process, and every transfer mode it names MUST be among the transfer modes the family declares.",
+        "description": "Returns the connector's judgement of a Signing Profile's attribute values taken as a whole: the problems it finds, each naming one attribute, and the document transfer modes the values allow. The platform calls it before it saves a profile and refuses the save while any error remains. It stores the allowed transfer modes with the profile.\n\n`allowedSigningRequestAttributes` names what a signing request may set, so the connector can tell whether a request may supply an optional value the profile leaves unset. The platform calls it only with a value for every required attribute, signing request attributes included. The connector MUST answer a profile it cannot use with errors in a 200, keeping 422 for a request it cannot process, and every transfer mode it names MUST be among the transfer modes the family declares.",
         "operationId": "validateFormattingProfile",
         "requestBody": {
           "content": {
@@ -211,7 +211,7 @@
             }
           },
           "422": {
-            "description": "- `PARAMETER_UNSUPPORTED` — the requested family is unsupported by the connector.\n- `VALIDATION_FAILED` — the body is readable but breaks a field rule, such as an absent or malformed family or an absent `allowedRequestAttributes`.",
+            "description": "- `PARAMETER_UNSUPPORTED` — the requested family is unsupported by the connector.\n- `VALIDATION_FAILED` — the body is readable but breaks a field rule, such as an absent or malformed family or an absent `allowedSigningRequestAttributes`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -968,7 +968,7 @@
           "Content Signing v2"
         ],
         "summary": "Compute data-to-be-signed bytes",
-        "description": "Builds the signature structure for the requested family and returns the bytes to be signed. It also returns the formattingContext needed to complete the signature once the signature value comes back.\n\n**Signing time.** The connector MUST put the supplied signingTime into the signature, not its own clock.\n\n**Signature algorithm.** The platform also supplies signatureAlgorithm, from the signer it resolved for this request. Only the platform sees both that key and the padding scheme its provider will apply. The connector MUST build the bytes for exactly that algorithm, and MUST NOT substitute one of its own.\n\n**Document digest.** The connector MUST embed the digest the request commits to. An inline transfer carries the document, and the connector digests it. A digestOnly transfer carries that digest already. The platform pins both to the digest signatureAlgorithm commits to, and checks that before it calls, so an algorithm whose paired digest is not a DigestAlgorithm value is never sent here. Either way the connector MUST echo that digest in documentDigest and its algorithm in documentDigestAlgorithm.\n\n**Request attributes.** `requestAttributes` carries the values the signing request sets, each allowed by the Signing Profile. The connector MUST merge them over the profile values in `formattingAttributes`, the request winning, and MUST refuse a request attribute that is undeclared or invalid, or a merged result that is incomplete or contradictory (errorCode `ATTRIBUTES_REJECTED`).",
+        "description": "Builds the signature structure for the requested family and returns the bytes to be signed. It also returns the formattingContext needed to complete the signature once the signature value comes back.\n\n**Signing time.** The connector MUST put the supplied signingTime into the signature, not its own clock.\n\n**Signature algorithm.** The platform also supplies signatureAlgorithm, from the signer it resolved for this request. Only the platform sees both that key and the padding scheme its provider will apply. The connector MUST build the bytes for exactly that algorithm, and MUST NOT substitute one of its own.\n\n**Document digest.** The connector MUST embed the digest the request commits to. An inline transfer carries the document, and the connector digests it. A digestOnly transfer carries that digest already. The platform pins both to the digest signatureAlgorithm commits to, and checks that before it calls, so an algorithm whose paired digest is not a DigestAlgorithm value is never sent here. Either way the connector MUST echo that digest in documentDigest and its algorithm in documentDigestAlgorithm.\n\n**Signing request attributes.** `signingRequestAttributes` carries the values set by the signing request, each allowed by the Signing Profile. The connector MUST merge them over the profile values in `formattingAttributes`, the request winning, and MUST refuse a signing request attribute that is undeclared or invalid, or a merged result that is incomplete or contradictory (errorCode `ATTRIBUTES_REJECTED`).",
         "operationId": "computeDtbs",
         "requestBody": {
           "content": {
@@ -1002,7 +1002,7 @@
             }
           },
           "422": {
-            "description": "- `ATTRIBUTES_REJECTED` — a request attribute is undeclared or invalid, or the request attributes merged over the profile values are incomplete or contradictory; the detail names the attributes.\n- `DOCUMENT_MALFORMED` — the document cannot be parsed as the declared format.\n- `DOCUMENT_SIGNING_FORBIDDEN` — the document forbids the requested signature, such as a certification of a document already signed.\n- `PARAMETER_UNSUPPORTED` — the requested family, the signatureAlgorithm, the document's transfer mode or the requested visible signature is unsupported by the connector.\n- `SIGNATURE_PLACEMENT_REJECTED` — the document cannot hold the visible signature at the requested place.\n- `VALIDATION_FAILED` — the body is readable but breaks a field rule, such as an absent or malformed family, an absent document, or a digest transfer missing its algorithm.",
+            "description": "- `ATTRIBUTES_REJECTED` — a signing request attribute is undeclared or invalid, or the signing request attributes merged over the profile values are incomplete or contradictory; the detail names the attributes.\n- `DOCUMENT_MALFORMED` — the document cannot be parsed as the declared format.\n- `DOCUMENT_SIGNING_FORBIDDEN` — the document forbids the requested signature, such as a certification of a document already signed.\n- `PARAMETER_UNSUPPORTED` — the requested family, the signatureAlgorithm, the document's transfer mode or the requested visible signature is unsupported by the connector.\n- `SIGNATURE_PLACEMENT_REJECTED` — the document cannot hold the visible signature at the requested place.\n- `VALIDATION_FAILED` — the body is readable but breaks a field rule, such as an absent or malformed family, an absent document, or a digest transfer missing its algorithm.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1246,7 +1246,7 @@
           "Signature Formatting Provider v2"
         ],
         "summary": "List the attributes configuring an operation",
-        "description": "Returns the attribute definitions configuring how this connector performs the named operation for the given family, split into profile attributes and request attributes. The operator alone sets a profile attribute on the Signing Profile; a signing request may override a request attribute's profile value where the profile allows it. Only computeDtbs lists request attributes; every other operation returns an empty `requestAttributes`. A request attribute's `properties.group` names its permission group: a Signing Profile allows a group as a whole, or an ungrouped request attribute on its own. Every request attribute must be a data attribute whose name appears only in `requestAttributes` across the operations a Signing Profile reaches, no group may share a request attribute's name, and no attribute's `properties.group` may start with `__` (the platform reserves this prefix for its own attribute groups). The platform refuses a listing that breaks one of these rules. Families may share an attribute only when it has exactly the same meaning in each family. The platform collects these definitions when a Signing Profile is configured and replays the operator's values in `formattingAttributes` on every call to that operation.",
+        "description": "Returns the attribute definitions configuring how this connector performs the named operation for the given family, split into signing profile attributes and signing request attributes. The operator alone sets a signing profile attribute on the Signing Profile; a signing request may override a signing request attribute's profile value where the profile allows it. Only computeDtbs lists signing request attributes; every other operation returns an empty `signingRequestAttributes`. A signing request attribute's `properties.group` names its permission group: a Signing Profile allows a group as a whole, or an ungrouped signing request attribute on its own. Every signing request attribute must be a data attribute whose name appears only in `signingRequestAttributes` across the operations a Signing Profile reaches, no group may share a signing request attribute's name, and no attribute's `properties.group` may start with `__` (the platform reserves this prefix for its own attribute groups). The platform refuses a listing that breaks one of these rules. Families may share an attribute only when it has exactly the same meaning in each family. The platform collects these definitions when a Signing Profile is configured and replays the operator's values in `formattingAttributes` on every call to that operation.",
         "operationId": "listFormattingAttributes",
         "parameters": [
           {
@@ -3721,9 +3721,9 @@
               "$ref": "#/components/schemas/RequestAttribute"
             }
           },
-          "allowedRequestAttributes": {
+          "allowedSigningRequestAttributes": {
             "type": "array",
-            "description": "Names of the groups and ungrouped request attributes a signing request may set, as the Signing Profile allows them. A required request attribute always has a profile value, which an allowed request may override; an optional value the profile leaves unset can come only from an allowed request. May be an empty set, but must be present.",
+            "description": "Names of the signing request attribute groups and ungrouped signing request attributes which a signing request may set, as the Signing Profile allows them. A required signing request attribute always has a profile value, which an allowed request may override; an optional value the profile leaves unset can come only from an allowed request. May be an empty set, but must be present.",
             "items": {
               "type": "string",
               "minLength": 1
@@ -3732,7 +3732,7 @@
           }
         },
         "required": [
-          "allowedRequestAttributes",
+          "allowedSigningRequestAttributes",
           "family",
           "formattingAttributes"
         ]
@@ -4662,9 +4662,9 @@
             "$ref": "#/components/schemas/SignatureAlgorithm",
             "description": "Signature algorithm the platform's signer will use. A connector MUST build the data-to-be-signed bytes for exactly this algorithm and MUST NOT substitute one of its own. A connector that cannot format for this algorithm MUST answer 422 with errorCode PARAMETER_UNSUPPORTED, naming the algorithms it does support."
           },
-          "requestAttributes": {
+          "signingRequestAttributes": {
             "type": "array",
-            "description": "Values the signing request sets for request attributes, each allowed by the Signing Profile and checked against its definition. The connector must merge them over `formattingAttributes`, the request winning, and carry the merged result to embedSignatureValue in `formattingContext`. May be an empty list, but must be present.",
+            "description": "Signing request attribute values set by the signing request, each attribute allowed by the Signing Profile and checked against its definition. The connector must merge them over `formattingAttributes`, the request winning, and carry the merged result to embedSignatureValue in `formattingContext`. May be an empty list, but must be present.",
             "items": {
               "$ref": "#/components/schemas/RequestAttribute"
             }
@@ -4674,9 +4674,9 @@
           "document",
           "family",
           "formattingAttributes",
-          "requestAttributes",
           "signatureAlgorithm",
           "signerCertificateChain",
+          "signingRequestAttributes",
           "signingTime"
         ]
       },
@@ -5797,14 +5797,14 @@
         "type": "object",
         "description": "Formatting attribute definitions as a pair of lists, split by whether a signing request may set them; no attribute's `properties.group` may start with `__`, the prefix the platform reserves for its own attribute groups",
         "properties": {
-          "profileAttributes": {
+          "signingProfileAttributes": {
             "type": "array",
             "description": "Definitions of the attributes the operator alone sets on the Signing Profile",
             "items": {
               "$ref": "#/components/schemas/BaseAttributeDto"
             }
           },
-          "requestAttributes": {
+          "signingRequestAttributes": {
             "type": "array",
             "description": "Definitions of the data attributes a signing request may override where the Signing Profile allows it; `properties.group` names each attribute's permission group",
             "items": {
@@ -5813,8 +5813,8 @@
           }
         },
         "required": [
-          "profileAttributes",
-          "requestAttributes"
+          "signingProfileAttributes",
+          "signingRequestAttributes"
         ]
       },
       "SignatureFamilyDeclaration": {

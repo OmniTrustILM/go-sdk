@@ -46,66 +46,66 @@ func TestNewHandler(t *testing.T) {
 		}, `level 5 is "archival"`},
 		{"no transfer modes", func() Provider { return withFamily(func(f *Family) { f.TransferModes = nil }) }, "no transfer modes"},
 		{"name in both lists", func() Provider {
-			return withAttrs(computeDtbs, Attributes{Profile: list(str("a", "A")), Request: list(str("a", "A"))})
-		}, `"a" is both a profile and a request attribute`},
-		{"request attribute that is not data", func() Provider {
-			return withAttrs(computeDtbs, Attributes{Request: list(infoAttr("note"))})
-		}, `request attribute "note" must be a data attribute`},
+			return withAttrs(computeDtbs, Attributes{SigningProfile: list(str("a", "A")), SigningRequest: list(str("a", "A"))})
+		}, `"a" is both a signing profile and a signing request attribute`},
+		{"signing request attribute that is not data", func() Provider {
+			return withAttrs(computeDtbs, Attributes{SigningRequest: list(infoAttr("note"))})
+		}, `signing request attribute "note" must be a data attribute`},
 		{"name listed twice", func() Provider {
-			return withAttrs(computeDtbs, Attributes{Profile: list(str("a", "A"), str("a", "A"))})
+			return withAttrs(computeDtbs, Attributes{SigningProfile: list(str("a", "A"), str("a", "A"))})
 		}, `"a" is listed twice`},
 		{"two definitions across operations", func() Provider {
 			p := newBasic(levelSigned)
 			p.attrs = map[Operation]Attributes{
-				computeDtbs: {Profile: list(str("a", "First"))},
-				embed:       {Profile: list(str("a", "Second"))},
+				computeDtbs: {SigningProfile: list(str("a", "First"))},
+				embed:       {SigningProfile: list(str("a", "Second"))},
 			}
 			return p
 		}, `"a" has two different definitions`},
 		{"one UUID under two names", func() Provider {
 			p := newBasic(levelSigned)
 			p.attrs = map[Operation]Attributes{
-				computeDtbs: {Profile: list(str("a", "A"))},
-				embed:       {Profile: list(withUUID(str("b", "B"), uuidOf("a")))},
+				computeDtbs: {SigningProfile: list(str("a", "A"))},
+				embed:       {SigningProfile: list(withUUID(str("b", "B"), uuidOf("a")))},
 			}
 			return p
 		}, `share UUID ` + uuidOf("a")},
 		{"same definition across operations", func() Provider {
 			p := newBasic(levelSigned)
 			p.attrs = map[Operation]Attributes{
-				computeDtbs: {Profile: list(str("a", "A"))},
-				embed:       {Profile: list(str("a", "A"))},
+				computeDtbs: {SigningProfile: list(str("a", "A"))},
+				embed:       {SigningProfile: list(str("a", "A"))},
 			}
 			return p
 		}, ""},
-		{"request attributes outside computeDtbs", func() Provider {
-			return withAttrs(embed, Attributes{Request: list(str("t", "T"))})
-		}, "only computeDtbs may list request attributes"},
-		{"request attribute that is a profile attribute elsewhere", func() Provider {
+		{"signing request attributes outside computeDtbs", func() Provider {
+			return withAttrs(embed, Attributes{SigningRequest: list(str("t", "T"))})
+		}, "only computeDtbs may list signing request attributes"},
+		{"signing request attribute that is a signing profile attribute elsewhere", func() Provider {
 			p := newBasic(levelSigned)
 			p.attrs = map[Operation]Attributes{
-				computeDtbs: {Request: list(str("a", "A"))},
-				embed:       {Profile: list(str("a", "A"))},
+				computeDtbs: {SigningRequest: list(str("a", "A"))},
+				embed:       {SigningProfile: list(str("a", "A"))},
 			}
 			return p
-		}, `"a" is a profile attribute of one operation and a request attribute of another`},
-		{"profile attribute in a reserved group", func() Provider {
-			return withAttrs(embed, Attributes{Profile: list(strInGroup("a", "__platform"))})
+		}, `"a" is a signing profile attribute of one operation and a signing request attribute of another`},
+		{"signing profile attribute in a reserved group", func() Provider {
+			return withAttrs(embed, Attributes{SigningProfile: list(strInGroup("a", "__platform"))})
 		}, `attribute "a" is in group "__platform"`},
-		{"request attribute in a reserved group", func() Provider {
-			return withAttrs(computeDtbs, Attributes{Request: list(strInGroup("t", "__"))})
+		{"signing request attribute in a reserved group", func() Provider {
+			return withAttrs(computeDtbs, Attributes{SigningRequest: list(strInGroup("t", "__"))})
 		}, `attribute "t" is in group "__"`},
-		{"request attribute grouped under another request attribute's name", func() Provider {
-			return withAttrs(computeDtbs, Attributes{Request: list(str("seal", "Seal"), strInGroup("reason", "seal"))})
-		}, `request attribute "reason" is in group "seal", which also names a request attribute`},
-		{"request attribute grouped under its own name", func() Provider {
-			return withAttrs(computeDtbs, Attributes{Request: list(strInGroup("seal", "seal"))})
-		}, `request attribute "seal" is in group "seal", which also names a request attribute`},
-		{"request attribute grouped under a profile attribute's name", func() Provider {
-			return withAttrs(computeDtbs, Attributes{Profile: list(str("seal", "Seal")), Request: list(strInGroup("reason", "seal"))})
+		{"signing request attribute grouped under another signing request attribute's name", func() Provider {
+			return withAttrs(computeDtbs, Attributes{SigningRequest: list(str("seal", "Seal"), strInGroup("reason", "seal"))})
+		}, `signing request attribute "reason" is in group "seal", which also names a signing request attribute`},
+		{"signing request attribute grouped under its own name", func() Provider {
+			return withAttrs(computeDtbs, Attributes{SigningRequest: list(strInGroup("seal", "seal"))})
+		}, `signing request attribute "seal" is in group "seal", which also names a signing request attribute`},
+		{"signing request attribute grouped under a signing profile attribute's name", func() Provider {
+			return withAttrs(computeDtbs, Attributes{SigningProfile: list(str("seal", "Seal")), SigningRequest: list(strInGroup("reason", "seal"))})
 		}, ""},
 		{"attribute in a group starting with one underscore", func() Provider {
-			return withAttrs(computeDtbs, Attributes{Request: list(strInGroup("t", "_seal"))})
+			return withAttrs(computeDtbs, Attributes{SigningRequest: list(strInGroup("t", "_seal"))})
 		}, ""},
 		{"timestamped without SignatureTimestamper", func() Provider { return newBasic(levelSigned, levelTimestamped) }, "SignatureTimestamper"},
 		{"long_term without Extender", func() Provider {
@@ -141,7 +141,7 @@ func TestNewHandlerReadsDeclarationOnce(t *testing.T) {
 
 func TestNewHandlerSurfacesUnreadableDefinition(t *testing.T) {
 	p := newBasic(levelSigned)
-	p.attrs = map[Operation]Attributes{mdl.SIGNATUREFORMATTINGOPERATION_COMPUTE_DTBS: {Profile: []mdl.BaseAttributeDto{{}}}}
+	p.attrs = map[Operation]Attributes{mdl.SIGNATUREFORMATTINGOPERATION_COMPUTE_DTBS: {SigningProfile: []mdl.BaseAttributeDto{{}}}}
 	if _, err := NewHandler(p); err == nil || !strings.Contains(err.Error(), "cannot be read") {
 		t.Fatalf("error = %v", err)
 	}

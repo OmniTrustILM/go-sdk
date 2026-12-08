@@ -269,7 +269,7 @@ var (
 	common    = body{"family": "demo", "formattingAttributes": []any{}}
 
 	dtbsBody = common.with("document", inlineDoc).with("signerCertificateChain", []string{"Y2VydA=="}).
-			with("signingTime", "2026-11-24T12:00:00Z").with("signatureAlgorithm", "SHA256withRSA").with("requestAttributes", []any{})
+			with("signingTime", "2026-11-24T12:00:00Z").with("signatureAlgorithm", "SHA256withRSA").with("signingRequestAttributes", []any{})
 	embedBody  = common.with("signatureValue", "c2ln").with("signatureAlgorithm", "SHA256withRSA").with("formattingContext", "Y3R4")
 	signedBody = common.with("signedDocument", "c2Q=")
 	stampBody  = signedBody.with("timestampToken", "dG9rZW4=")
@@ -278,7 +278,7 @@ var (
 	trackingBody = body{"operationMeta": []any{body{"uuid": "d0235059-d463-4937-a2aa-20efdd000002", "name": "handle", "version": 3,
 		"schemaVersion": "v3", "type": "meta", "contentType": "string", "properties": body{"label": "Handle", "visible": false},
 		"content": []any{body{"contentType": "string", "data": "op-1"}}}}}
-	profileBody = common.with("allowedRequestAttributes", []any{})
+	profileBody = common.with("allowedSigningRequestAttributes", []any{})
 )
 
 func TestDeclaration(t *testing.T) {
@@ -293,18 +293,18 @@ func TestAttributesListsDeclaredAndNeverNull(t *testing.T) {
 	p := newBasic(levelSigned)
 	p.attrs = map[Operation]Attributes{
 		mdl.SIGNATUREFORMATTINGOPERATION_COMPUTE_DTBS: {
-			Profile: []mdl.BaseAttributeDto{dataAttr("prefix", "Prefix", mdl.ATTRIBUTECONTENTTYPE_STRING)},
-			Request: []mdl.BaseAttributeDto{dataAttr("tag", "Tag", mdl.ATTRIBUTECONTENTTYPE_STRING)},
+			SigningProfile: []mdl.BaseAttributeDto{dataAttr("prefix", "Prefix", mdl.ATTRIBUTECONTENTTYPE_STRING)},
+			SigningRequest: []mdl.BaseAttributeDto{dataAttr("tag", "Tag", mdl.ATTRIBUTECONTENTTYPE_STRING)},
 		},
 	}
 	c := serve(t, p)
 
 	got := decodeBody[mdl.SignatureFormattingAttributes](t, get(t, c, "computeDtbs/attributes?family=demo"))
-	if len(got.ProfileAttributes) != 1 || len(got.RequestAttributes) != 1 {
+	if len(got.SigningProfileAttributes) != 1 || len(got.SigningRequestAttributes) != 1 {
 		t.Fatalf("attributes = %+v", got)
 	}
 	w := get(t, c, "embedSignatureValue/attributes?family=demo")
-	if s := strings.TrimSpace(w.Body.String()); s != `{"profileAttributes":[],"requestAttributes":[]}` {
+	if s := strings.TrimSpace(w.Body.String()); s != `{"signingProfileAttributes":[],"signingRequestAttributes":[]}` {
 		t.Fatalf("empty lists must be []: %s", s)
 	}
 	wantProblem(t, get(t, c, "nonsense/attributes?family=demo"), 400, "BAD_REQUEST")
@@ -524,7 +524,7 @@ func TestValidateProfile(t *testing.T) {
 			t.Fatalf("errors must be []: %s", s)
 		}
 		wantProblem(t, post(t, c, "validateProfile", profileBody.with("family", "other")), 422, "PARAMETER_UNSUPPORTED")
-		wantProblem(t, post(t, c, "validateProfile", profileBody.without("allowedRequestAttributes")), 422, "VALIDATION_FAILED")
+		wantProblem(t, post(t, c, "validateProfile", profileBody.without("allowedSigningRequestAttributes")), 422, "VALIDATION_FAILED")
 	})
 	t.Run("with validator", func(t *testing.T) {
 		c := serve(t, withValidator{basic: newBasic(levelSigned)})
@@ -595,7 +595,7 @@ func TestOptionalRoutesWithoutCapability(t *testing.T) {
 	for _, op := range operations {
 		w := get(t, c, string(op)+"/attributes?family=demo")
 		if op != mdl.SIGNATUREFORMATTINGOPERATION_COMPUTE_DTBS && op != mdl.SIGNATUREFORMATTINGOPERATION_EMBED_SIGNATURE_VALUE &&
-			strings.TrimSpace(w.Body.String()) != `{"profileAttributes":[],"requestAttributes":[]}` {
+			strings.TrimSpace(w.Body.String()) != `{"signingProfileAttributes":[],"signingRequestAttributes":[]}` {
 			t.Fatalf("%s: %s", op, w.Body)
 		}
 	}

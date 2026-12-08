@@ -59,7 +59,7 @@ func (h *Handler) listFormattingAttributes(w http.ResponseWriter, r *http.Reques
 	}
 	a := h.decl.attributesOf(*op)
 	h.reply(w, r, "content_signing_attributes", 200, mdl.NewSignatureFormattingAttributes(
-		shared.EnsureSlice(a.Profile), shared.EnsureSlice(a.Request)), nil)
+		shared.EnsureSlice(a.SigningProfile), shared.EnsureSlice(a.SigningRequest)), nil)
 }
 
 func (h *Handler) validateFormattingProfile(w http.ResponseWriter, r *http.Request) {

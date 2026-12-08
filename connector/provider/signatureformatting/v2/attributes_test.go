@@ -10,7 +10,6 @@ import (
 	"github.com/OmniTrustILM/go-sdk/connector/shared"
 )
 
-// attrOf decodes a request attribute from its wire form.
 func attrOf(t *testing.T, name, version, contentType, content string) mdl.RequestAttribute {
 	t.Helper()
 	raw := `{"uuid":"d0235059-d463-4937-a2aa-20efdd000001","name":"` + name + `","version":"` + version +
@@ -36,8 +35,8 @@ func boolAttr(t *testing.T, name string, value bool) mdl.RequestAttribute {
 
 func declaredAttrs() Attributes {
 	return Attributes{
-		Profile: list(str("prefix", "Prefix"), dataAttr("strict", "Strict", mdl.ATTRIBUTECONTENTTYPE_BOOLEAN)),
-		Request: list(str("tag", "Tag")),
+		SigningProfile: list(str("prefix", "Prefix"), dataAttr("strict", "Strict", mdl.ATTRIBUTECONTENTTYPE_BOOLEAN)),
+		SigningRequest: list(str("tag", "Tag")),
 	}
 }
 
@@ -77,7 +76,7 @@ func TestResolveRequestWins(t *testing.T) {
 	}
 }
 
-func TestResolveIgnoresUndeclaredProfileAttributes(t *testing.T) {
+func TestResolveIgnoresUndeclaredSigningProfileAttributes(t *testing.T) {
 	v, err := Resolve(declaredAttrs(), []mdl.RequestAttribute{stringAttr(t, "other", "x"), attrOf(t, "legacy", "v2", "string", "")}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -93,8 +92,8 @@ func TestResolveRefusals(t *testing.T) {
 		profile, reqst []mdl.RequestAttribute
 		detail         string
 	}{
-		{"undeclared request attribute", nil, []mdl.RequestAttribute{stringAttr(t, "prefix", "x")}, `"prefix"`},
-		{"unknown request attribute", nil, []mdl.RequestAttribute{stringAttr(t, "nope", "x")}, `"nope"`},
+		{"undeclared signing request attribute", nil, []mdl.RequestAttribute{stringAttr(t, "prefix", "x")}, `"prefix"`},
+		{"unknown signing request attribute", nil, []mdl.RequestAttribute{stringAttr(t, "nope", "x")}, `"nope"`},
 		{"wrong content type in request", nil, []mdl.RequestAttribute{boolAttr(t, "tag", true)}, "content type"},
 		{"wrong content type in profile", []mdl.RequestAttribute{boolAttr(t, "prefix", true)}, nil, "content type"},
 		{"wrong content item type", []mdl.RequestAttribute{attrOf(t, "strict", "v3", "boolean", `{"contentType":"string","data":"true"}`)}, nil, "content of type"},
@@ -139,7 +138,7 @@ func TestValuesAccessorsReportAbsentOnMismatch(t *testing.T) {
 }
 
 func TestValuesReadTextAttributes(t *testing.T) {
-	declared := Attributes{Profile: list(dataAttr("note", "Note", mdl.ATTRIBUTECONTENTTYPE_TEXT))}
+	declared := Attributes{SigningProfile: list(dataAttr("note", "Note", mdl.ATTRIBUTECONTENTTYPE_TEXT))}
 	a := attrOf(t, "note", "v3", "text", `{"contentType":"text","data":"hello"}`)
 	v, err := Resolve(declared, []mdl.RequestAttribute{a}, nil)
 	if err != nil {
@@ -151,10 +150,10 @@ func TestValuesReadTextAttributes(t *testing.T) {
 }
 
 func TestResolveRejectsUnreadableDeclaration(t *testing.T) {
-	if _, err := Resolve(Attributes{Profile: []mdl.BaseAttributeDto{{}}}, nil, nil); err == nil {
-		t.Fatal("an unreadable definition must fail")
+	if _, err := Resolve(Attributes{SigningProfile: []mdl.BaseAttributeDto{{}}}, nil, nil); err == nil {
+		t.Fatal("an unreadable signing profile definition must fail")
 	}
-	if _, err := Resolve(Attributes{Request: []mdl.BaseAttributeDto{{}}}, nil, nil); err == nil {
-		t.Fatal("an unreadable request definition must fail")
+	if _, err := Resolve(Attributes{SigningRequest: []mdl.BaseAttributeDto{{}}}, nil, nil); err == nil {
+		t.Fatal("an unreadable signing request definition must fail")
 	}
 }

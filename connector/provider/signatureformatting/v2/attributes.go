@@ -8,18 +8,19 @@ import (
 // request's have been merged, keyed by attribute name.
 type Values map[string][]mdl.BaseAttributeContentDtoV3
 
-// Resolve merges the profile attribute values with the request's for one
-// operation, the request winning. Profile attributes the operation does not
-// declare are ignored: the profile carries the values of every operation. A
-// request attribute the operation does not declare, a name sent twice in one
-// list, an attribute that is not schema v3 and a value or content item whose
-// content type differs from its definition are refused with ATTRIBUTES_REJECTED.
+// Resolve merges the signing profile attribute values with the request's for
+// one operation, the request winning. Signing profile attributes the operation
+// does not declare are ignored: the profile carries the values of every
+// operation. A signing request attribute the operation does not declare, a
+// name sent twice in one list, an attribute that is not schema v3 and a value
+// or content item whose content type differs from its definition are refused
+// with ATTRIBUTES_REJECTED.
 func Resolve(declared Attributes, profile, request []mdl.RequestAttribute) (Values, error) {
-	known, err := index(declared.Profile, declared.Request)
+	known, err := index(declared.SigningProfile, declared.SigningRequest)
 	if err != nil {
 		return nil, err
 	}
-	requestable, err := index(declared.Request)
+	requestable, err := index(declared.SigningRequest)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +58,7 @@ func (v Values) merge(list []mdl.RequestAttribute, allowed map[string]definition
 		def, ok := allowed[name]
 		if !ok {
 			if strict {
-				return AttributesRejected("attribute %q is not a request attribute of this operation", name)
+				return AttributesRejected("attribute %q is not a signing request attribute of this operation", name)
 			}
 			continue
 		}

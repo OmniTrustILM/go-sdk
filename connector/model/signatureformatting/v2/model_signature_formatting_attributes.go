@@ -22,9 +22,9 @@ var _ MappedNullable = &SignatureFormattingAttributes{}
 // SignatureFormattingAttributes Formatting attribute definitions as a pair of lists, split by whether a signing request may set them; no attribute's `properties.group` may start with `__`, the prefix the platform reserves for its own attribute groups
 type SignatureFormattingAttributes struct {
 	// Definitions of the attributes the operator alone sets on the Signing Profile
-	ProfileAttributes []BaseAttributeDto `json:"profileAttributes"`
+	SigningProfileAttributes []BaseAttributeDto `json:"signingProfileAttributes"`
 	// Definitions of the data attributes a signing request may override where the Signing Profile allows it; `properties.group` names each attribute's permission group
-	RequestAttributes []BaseAttributeDto `json:"requestAttributes"`
+	SigningRequestAttributes []BaseAttributeDto `json:"signingRequestAttributes"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -34,10 +34,10 @@ type _SignatureFormattingAttributes SignatureFormattingAttributes
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewSignatureFormattingAttributes(profileAttributes []BaseAttributeDto, requestAttributes []BaseAttributeDto) *SignatureFormattingAttributes {
+func NewSignatureFormattingAttributes(signingProfileAttributes []BaseAttributeDto, signingRequestAttributes []BaseAttributeDto) *SignatureFormattingAttributes {
 	this := SignatureFormattingAttributes{}
-	this.ProfileAttributes = profileAttributes
-	this.RequestAttributes = requestAttributes
+	this.SigningProfileAttributes = signingProfileAttributes
+	this.SigningRequestAttributes = signingRequestAttributes
 	return &this
 }
 
@@ -49,52 +49,52 @@ func NewSignatureFormattingAttributesWithDefaults() *SignatureFormattingAttribut
 	return &this
 }
 
-// GetProfileAttributes returns the ProfileAttributes field value
-func (o *SignatureFormattingAttributes) GetProfileAttributes() []BaseAttributeDto {
+// GetSigningProfileAttributes returns the SigningProfileAttributes field value
+func (o *SignatureFormattingAttributes) GetSigningProfileAttributes() []BaseAttributeDto {
 	if o == nil {
 		var ret []BaseAttributeDto
 		return ret
 	}
 
-	return o.ProfileAttributes
+	return o.SigningProfileAttributes
 }
 
-// GetProfileAttributesOk returns a tuple with the ProfileAttributes field value
+// GetSigningProfileAttributesOk returns a tuple with the SigningProfileAttributes field value
 // and a boolean to check if the value has been set.
-func (o *SignatureFormattingAttributes) GetProfileAttributesOk() ([]BaseAttributeDto, bool) {
+func (o *SignatureFormattingAttributes) GetSigningProfileAttributesOk() ([]BaseAttributeDto, bool) {
 	if o == nil {
 		return nil, false
 	}
-	return o.ProfileAttributes, true
+	return o.SigningProfileAttributes, true
 }
 
-// SetProfileAttributes sets field value
-func (o *SignatureFormattingAttributes) SetProfileAttributes(v []BaseAttributeDto) {
-	o.ProfileAttributes = v
+// SetSigningProfileAttributes sets field value
+func (o *SignatureFormattingAttributes) SetSigningProfileAttributes(v []BaseAttributeDto) {
+	o.SigningProfileAttributes = v
 }
 
-// GetRequestAttributes returns the RequestAttributes field value
-func (o *SignatureFormattingAttributes) GetRequestAttributes() []BaseAttributeDto {
+// GetSigningRequestAttributes returns the SigningRequestAttributes field value
+func (o *SignatureFormattingAttributes) GetSigningRequestAttributes() []BaseAttributeDto {
 	if o == nil {
 		var ret []BaseAttributeDto
 		return ret
 	}
 
-	return o.RequestAttributes
+	return o.SigningRequestAttributes
 }
 
-// GetRequestAttributesOk returns a tuple with the RequestAttributes field value
+// GetSigningRequestAttributesOk returns a tuple with the SigningRequestAttributes field value
 // and a boolean to check if the value has been set.
-func (o *SignatureFormattingAttributes) GetRequestAttributesOk() ([]BaseAttributeDto, bool) {
+func (o *SignatureFormattingAttributes) GetSigningRequestAttributesOk() ([]BaseAttributeDto, bool) {
 	if o == nil {
 		return nil, false
 	}
-	return o.RequestAttributes, true
+	return o.SigningRequestAttributes, true
 }
 
-// SetRequestAttributes sets field value
-func (o *SignatureFormattingAttributes) SetRequestAttributes(v []BaseAttributeDto) {
-	o.RequestAttributes = v
+// SetSigningRequestAttributes sets field value
+func (o *SignatureFormattingAttributes) SetSigningRequestAttributes(v []BaseAttributeDto) {
+	o.SigningRequestAttributes = v
 }
 
 func (o SignatureFormattingAttributes) MarshalJSON() ([]byte, error) {
@@ -107,8 +107,8 @@ func (o SignatureFormattingAttributes) MarshalJSON() ([]byte, error) {
 
 func (o SignatureFormattingAttributes) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
-	toSerialize["profileAttributes"] = o.ProfileAttributes
-	toSerialize["requestAttributes"] = o.RequestAttributes
+	toSerialize["signingProfileAttributes"] = o.SigningProfileAttributes
+	toSerialize["signingRequestAttributes"] = o.SigningRequestAttributes
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value
@@ -122,8 +122,8 @@ func (o *SignatureFormattingAttributes) UnmarshalJSON(data []byte) (err error) {
 	// by unmarshalling the object into a generic map with string keys and checking
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
-		"profileAttributes",
-		"requestAttributes",
+		"signingProfileAttributes",
+		"signingRequestAttributes",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -153,8 +153,8 @@ func (o *SignatureFormattingAttributes) UnmarshalJSON(data []byte) (err error) {
 	additionalProperties := make(map[string]interface{})
 
 	if err = json.Unmarshal(data, &additionalProperties); err == nil {
-		delete(additionalProperties, "profileAttributes")
-		delete(additionalProperties, "requestAttributes")
+		delete(additionalProperties, "signingProfileAttributes")
+		delete(additionalProperties, "signingRequestAttributes")
 		o.AdditionalProperties = additionalProperties
 	}
 

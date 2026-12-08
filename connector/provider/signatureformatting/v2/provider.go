@@ -25,20 +25,20 @@ type Operation = mdl.SignatureFormattingOperation
 
 // Attributes are the attribute definitions of one operation. The operator sets
 // profile values on the signing profile, and a signing request the profile
-// permits may set or override a request attribute's value.
+// permits may set or override a signing request attribute's value.
 type Attributes struct {
-	Profile []mdl.BaseAttributeDto
-	Request []mdl.BaseAttributeDto
+	SigningProfile []mdl.BaseAttributeDto
+	SigningRequest []mdl.BaseAttributeDto
 }
 
 // Provider is the surface every content-signing formatting connector
 // implements: its family, the attributes of each operation, and the two
 // operations of the signed level.
 //
-// Family and Attributes are read once by NewHandler. Request attributes must
-// be data attributes, and a name must have one definition across operations.
-// The handler has already checked the body fields, the family, the transfer
-// mode and the signature algorithm when a method runs.
+// Family and Attributes are read once by NewHandler. Signing request attributes
+// must be data attributes, and a name must have one definition across
+// operations. The handler has already checked the body fields, the family, the
+// transfer mode and the signature algorithm when a method runs.
 type Provider interface {
 	Family() Family
 	Attributes(op Operation) Attributes
