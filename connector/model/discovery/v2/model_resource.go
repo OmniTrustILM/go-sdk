@@ -39,6 +39,7 @@ const (
 	RESOURCE_CRYPTO_ASSETS Resource = "cryptoAssets"
 	RESOURCE_SCEP_PROFILES Resource = "scepProfiles"
 	RESOURCE_CMP_PROFILES Resource = "cmpProfiles"
+	RESOURCE_EST_PROFILES Resource = "estProfiles"
 	RESOURCE_AUTHORITIES Resource = "authorities"
 	RESOURCE_RA_PROFILES Resource = "raProfiles"
 	RESOURCE_CERTIFICATES Resource = "certificates"
@@ -110,6 +111,7 @@ var AllowedResourceEnumValues = []Resource{
 	"cryptoAssets",
 	"scepProfiles",
 	"cmpProfiles",
+	"estProfiles",
 	"authorities",
 	"raProfiles",
 	"certificates",

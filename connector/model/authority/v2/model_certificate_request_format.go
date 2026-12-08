@@ -3,7 +3,7 @@ Authority Provider v2 API
 
 REST API for implementations of custom v2 Authority Provider
 
-API version: 2.20.0-SNAPSHOT
+API version: 2.21.0-SNAPSHOT
 Contact: ilm@omnitrust.com
 */
 
@@ -16,19 +16,21 @@ import (
 	"fmt"
 )
 
-// CertificateRequestFormat the model 'CertificateRequestFormat'
+// CertificateRequestFormat Format of a certificate request. The request is always sent Base64-encoded. pkcs10 and crmf are the DER of the PKCS#10 or CRMF structure and apply to X.509. cvc is the DER of the complete card verifiable certificate request, including the authentication data object around it when the request is authenticated, and applies to CVC
 type CertificateRequestFormat string
 
 // List of CertificateRequestFormat
 const (
 	CERTIFICATEREQUESTFORMAT_PKCS10 CertificateRequestFormat = "pkcs10"
 	CERTIFICATEREQUESTFORMAT_CRMF CertificateRequestFormat = "crmf"
+	CERTIFICATEREQUESTFORMAT_CVC CertificateRequestFormat = "cvc"
 )
 
 // All allowed values of CertificateRequestFormat enum
 var AllowedCertificateRequestFormatEnumValues = []CertificateRequestFormat{
 	"pkcs10",
 	"crmf",
+	"cvc",
 }
 
 func (v *CertificateRequestFormat) UnmarshalJSON(src []byte) error {

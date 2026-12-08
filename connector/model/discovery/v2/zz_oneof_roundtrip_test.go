@@ -46,6 +46,26 @@ func TestDiscoveredItemPayloadRoundTrip(t *testing.T) {
 	}
 }
 
+func TestDiscoveredCertificateType(t *testing.T) {
+	cert := NewDiscoveredCertificateDto(RESOURCE_CERTIFICATES, "YWJj")
+	if cert.GetCertificateType() != CERTIFICATETYPE_X_509 || NewDiscoveredCertificateDtoWithDefaults().GetCertificateType() != CERTIFICATETYPE_X_509 {
+		t.Fatal("expected both constructors to default to X.509")
+	}
+
+	payload := DiscoveredCertificateDtoAsDiscoveredItemPayload(cert)
+	if got := roundTrip(t, payload).DiscoveredCertificateDto; got == nil || got.GetCertificateType() != CERTIFICATETYPE_X_509 {
+		t.Fatalf("default certificate type: %+v", got)
+	}
+	cert.SetCertificateType(CERTIFICATETYPE_CVC)
+	if got := roundTrip(t, payload).DiscoveredCertificateDto; got == nil || got.GetCertificateType() != CERTIFICATETYPE_CVC {
+		t.Fatalf("explicit CVC type: %+v", got)
+	}
+	var legacy DiscoveredItemPayload
+	if err := json.Unmarshal([]byte(`{"resource":"certificates","certificateData":"YWJj"}`), &legacy); err != nil || legacy.DiscoveredCertificateDto == nil {
+		t.Fatalf("decode an untyped certificate: %+v, %v", legacy, err)
+	}
+}
+
 // p256Identifier is the DER AlgorithmIdentifier {id-ecPublicKey, prime256v1}, in base64.
 const p256Identifier = "MBMGByqGSM49AgEGCCqGSM49AwEH"
 

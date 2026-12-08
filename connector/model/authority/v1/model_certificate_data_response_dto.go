@@ -3,7 +3,7 @@ Authority Provider Legacy API
 
 REST API for implementations of custom Legacy Authority Provider
 
-API version: 2.20.0-SNAPSHOT
+API version: 2.21.0-SNAPSHOT
 Contact: ilm@omnitrust.com
 */
 
@@ -39,7 +39,7 @@ type _CertificateDataResponseDto CertificateDataResponseDto
 // will change when the set of required properties is changed
 func NewCertificateDataResponseDto() *CertificateDataResponseDto {
 	this := CertificateDataResponseDto{}
-	var certificateType CertificateType = "X509"
+	var certificateType CertificateType = CERTIFICATETYPE_X_509
 	this.CertificateType = &certificateType
 	return &this
 }
@@ -49,7 +49,7 @@ func NewCertificateDataResponseDto() *CertificateDataResponseDto {
 // but it doesn't guarantee that properties required by API are set
 func NewCertificateDataResponseDtoWithDefaults() *CertificateDataResponseDto {
 	this := CertificateDataResponseDto{}
-	var certificateType CertificateType = "X509"
+	var certificateType CertificateType = CERTIFICATETYPE_X_509
 	this.CertificateType = &certificateType
 	return &this
 }

@@ -1829,7 +1829,8 @@
         "type": "string",
         "enum": [
           "X.509",
-          "SSH"
+          "SSH",
+          "CVC"
         ]
       },
       "CodeBlockAttributeContentData": {
@@ -3020,6 +3021,7 @@
           "cryptoAssets",
           "scepProfiles",
           "cmpProfiles",
+          "estProfiles",
           "authorities",
           "raProfiles",
           "certificates",
@@ -3626,6 +3628,7 @@
           "SIGNATURE_NOT_FOUND",
           "SIGNATURE_PLACEMENT_REJECTED",
           "DOCUMENT_SIGNING_FORBIDDEN",
+          "ATTRIBUTES_REJECTED",
           "SIGNATURE_LEVEL_NOT_REACHED",
           "VALIDATION_MATERIAL_UNAVAILABLE",
           "CONTEXT_MISMATCH",
@@ -3962,8 +3965,13 @@
           },
           "certificateData": {
             "type": "string",
-            "description": "Base64-encoded certificate data (DER)",
+            "description": "Base64-encoded certificate in its type's binary encoding: DER for X.509, TR-03110 for CVC.",
             "minLength": 1
+          },
+          "certificateType": {
+            "$ref": "#/components/schemas/CertificateType",
+            "default": "X.509",
+            "description": "Type of the discovered certificate. An absent type means X.509."
           }
         },
         "required": [
@@ -5278,6 +5286,7 @@
           "certificateRequestStructured",
           "certificateIdentityOverride",
           "discoveryStopResume",
+          "certificateRenewalInfo",
           "discoveryIncremental"
         ]
       },

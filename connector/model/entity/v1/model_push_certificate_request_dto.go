@@ -3,7 +3,7 @@ Entity Provider API
 
 REST API for implementations of custom Entity Provider
 
-API version: 2.20.0-SNAPSHOT
+API version: 2.21.0-SNAPSHOT
 Contact: ilm@omnitrust.com
 */
 
@@ -41,7 +41,7 @@ type _PushCertificateRequestDto PushCertificateRequestDto
 func NewPushCertificateRequestDto(certificate string, locationAttributes []RequestAttribute, pushAttributes []RequestAttribute) *PushCertificateRequestDto {
 	this := PushCertificateRequestDto{}
 	this.Certificate = certificate
-	var certificateType CertificateType = "X509"
+	var certificateType CertificateType = CERTIFICATETYPE_X_509
 	this.CertificateType = &certificateType
 	this.LocationAttributes = locationAttributes
 	this.PushAttributes = pushAttributes
@@ -53,7 +53,7 @@ func NewPushCertificateRequestDto(certificate string, locationAttributes []Reque
 // but it doesn't guarantee that properties required by API are set
 func NewPushCertificateRequestDtoWithDefaults() *PushCertificateRequestDto {
 	this := PushCertificateRequestDto{}
-	var certificateType CertificateType = "X509"
+	var certificateType CertificateType = CERTIFICATETYPE_X_509
 	this.CertificateType = &certificateType
 	return &this
 }

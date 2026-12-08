@@ -12,7 +12,7 @@
       "name": "Apache License, Version 2.0",
       "url": "https://github.com/OmniTrustILM/interface-documentation/blob/main/LICENSE.md"
     },
-    "version": "2.20.0-SNAPSHOT",
+    "version": "2.21.0-SNAPSHOT",
     "x-logo": {
       "url": "images/ilm-logo.svg"
     }
@@ -2528,17 +2528,17 @@
           }
         ],
         "properties": {
-          "type": {
-            "$ref": "#/components/schemas/AttributeConstraintType",
-            "description": "Attribute Constraint Type"
+          "description": {
+            "type": "string",
+            "description": "Description of the constraint"
           },
           "errorMessage": {
             "type": "string",
             "description": "Error message to be displayed for wrong data"
           },
-          "description": {
-            "type": "string",
-            "description": "Description of the constraint"
+          "type": {
+            "$ref": "#/components/schemas/AttributeConstraintType",
+            "description": "Attribute Constraint Type"
           }
         },
         "required": [
@@ -2727,7 +2727,8 @@
         "type": "string",
         "enum": [
           "X.509",
-          "SSH"
+          "SSH",
+          "CVC"
         ]
       },
       "CodeBlockAttributeContentData": {
@@ -3672,7 +3673,7 @@
             "type": "string",
             "description": "Resource identifier",
             "examples": [
-              "7b55ge1c-844f-11dc-a8a3-0242ac120002"
+              "7b55de1c-844f-11dc-a8a3-0242ac120002"
             ]
           },
           "name": {
@@ -3763,7 +3764,7 @@
             "type": "string",
             "description": "Resource identifier",
             "examples": [
-              "7b55ge1c-844f-11dc-a8a3-0242ac120002"
+              "7b55de1c-844f-11dc-a8a3-0242ac120002"
             ]
           },
           "name": {
@@ -3803,7 +3804,7 @@
             "type": "string",
             "description": "Resource identifier",
             "examples": [
-              "7b55ge1c-844f-11dc-a8a3-0242ac120002"
+              "7b55de1c-844f-11dc-a8a3-0242ac120002"
             ]
           },
           "name": {
@@ -4260,6 +4261,11 @@
           }
         ],
         "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "UUID of the Attribute for unique identification",
+            "example": "b11c9be1-b619-4ef5-be1b-a1cd9ef265b7"
+          },
           "name": {
             "type": "string",
             "description": "Name of the Attribute that is used for identification",
@@ -4267,18 +4273,13 @@
               "Attribute"
             ]
           },
-          "type": {
-            "$ref": "#/components/schemas/AttributeType",
-            "description": "Type of the Attribute"
-          },
-          "uuid": {
-            "type": "string",
-            "description": "UUID of the Attribute for unique identification",
-            "example": "b11c9be1-b619-4ef5-be1b-a1cd9ef265b7"
-          },
           "description": {
             "type": "string",
             "description": "Optional description of the Attribute, should contain helper text on what is expected"
+          },
+          "type": {
+            "$ref": "#/components/schemas/AttributeType",
+            "description": "Type of the Attribute"
           }
         },
         "required": [
@@ -5444,12 +5445,68 @@
           "certificateRequestAttributes": {
             "$ref": "#/components/schemas/RaProfileCertificateRequestAttributesDto",
             "description": "Static certificate-request-attribute set configured for the RA Profile"
+          },
+          "renewalSettings": {
+            "$ref": "#/components/schemas/RaProfileRenewalSettingsDto",
+            "description": "Renewal window settings of the RA Profile"
           }
         },
         "required": [
           "enabled",
           "name",
           "uuid"
+        ]
+      },
+      "RaProfileRenewalSettingsDto": {
+        "type": "object",
+        "properties": {
+          "windowEnabled": {
+            "type": "boolean",
+            "description": "Indicator whether a renewal window is computed for certificates of the RA profile"
+          },
+          "windowStartPercent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Start of the renewal window as a percentage of the certificate validity period",
+            "maximum": 99,
+            "minimum": 1
+          },
+          "windowEndPercent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "End of the renewal window as a percentage of the certificate validity period",
+            "maximum": 99,
+            "minimum": 1
+          },
+          "useAuthorityRenewalInfo": {
+            "type": "boolean",
+            "description": "Indicator whether the renewal window suggested by the certificate authority is used when available"
+          },
+          "autoRenewalEnabled": {
+            "type": "boolean",
+            "description": "Indicator whether certificates of the RA profile are renewed automatically when their renewal window starts"
+          },
+          "autoRenewalMaxAttempts": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of failed automatic renewals after which a certificate is no longer renewed automatically",
+            "maximum": 20,
+            "minimum": 1
+          },
+          "authorityRenewalInfoSupported": {
+            "type": "boolean",
+            "description": "Indicator whether the authority of the RA profile can suggest renewal windows",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "authorityRenewalInfoSupported",
+          "autoRenewalEnabled",
+          "autoRenewalMaxAttempts",
+          "useAuthorityRenewalInfo",
+          "windowEnabled",
+          "windowEndPercent",
+          "windowStartPercent"
         ]
       },
       "ValueSourceBindingDto": {
@@ -5686,7 +5743,7 @@
           },
           "certificateType": {
             "$ref": "#/components/schemas/CertificateType",
-            "default": "X509",
+            "default": "X.509",
             "description": "Type of the Certificate"
           }
         }

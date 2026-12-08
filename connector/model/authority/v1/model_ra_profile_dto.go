@@ -3,7 +3,7 @@ Authority Provider Legacy API
 
 REST API for implementations of custom Legacy Authority Provider
 
-API version: 2.20.0-SNAPSHOT
+API version: 2.21.0-SNAPSHOT
 Contact: ilm@omnitrust.com
 */
 
@@ -45,6 +45,8 @@ type RaProfileDto struct {
 	CertificateValidationSettings *RaProfileCertificateValidationSettingsDto `json:"certificateValidationSettings,omitempty"`
 	// Static certificate-request-attribute set configured for the RA Profile
 	CertificateRequestAttributes *RaProfileCertificateRequestAttributesDto `json:"certificateRequestAttributes,omitempty"`
+	// Renewal window settings of the RA Profile
+	RenewalSettings *RaProfileRenewalSettingsDto `json:"renewalSettings,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -430,6 +432,38 @@ func (o *RaProfileDto) SetCertificateRequestAttributes(v RaProfileCertificateReq
 	o.CertificateRequestAttributes = &v
 }
 
+// GetRenewalSettings returns the RenewalSettings field value if set, zero value otherwise.
+func (o *RaProfileDto) GetRenewalSettings() RaProfileRenewalSettingsDto {
+	if o == nil || IsNil(o.RenewalSettings) {
+		var ret RaProfileRenewalSettingsDto
+		return ret
+	}
+	return *o.RenewalSettings
+}
+
+// GetRenewalSettingsOk returns a tuple with the RenewalSettings field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *RaProfileDto) GetRenewalSettingsOk() (*RaProfileRenewalSettingsDto, bool) {
+	if o == nil || IsNil(o.RenewalSettings) {
+		return nil, false
+	}
+	return o.RenewalSettings, true
+}
+
+// HasRenewalSettings returns a boolean if a field has been set.
+func (o *RaProfileDto) HasRenewalSettings() bool {
+	if o != nil && !IsNil(o.RenewalSettings) {
+		return true
+	}
+
+	return false
+}
+
+// SetRenewalSettings gets a reference to the given RaProfileRenewalSettingsDto and assigns it to the RenewalSettings field.
+func (o *RaProfileDto) SetRenewalSettings(v RaProfileRenewalSettingsDto) {
+	o.RenewalSettings = &v
+}
+
 func (o RaProfileDto) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -469,6 +503,9 @@ func (o RaProfileDto) ToMap() (map[string]interface{}, error) {
 	}
 	if !IsNil(o.CertificateRequestAttributes) {
 		toSerialize["certificateRequestAttributes"] = o.CertificateRequestAttributes
+	}
+	if !IsNil(o.RenewalSettings) {
+		toSerialize["renewalSettings"] = o.RenewalSettings
 	}
 
 	for key, value := range o.AdditionalProperties {
@@ -527,6 +564,7 @@ func (o *RaProfileDto) UnmarshalJSON(data []byte) (err error) {
 		delete(additionalProperties, "enabledProtocols")
 		delete(additionalProperties, "certificateValidationSettings")
 		delete(additionalProperties, "certificateRequestAttributes")
+		delete(additionalProperties, "renewalSettings")
 		o.AdditionalProperties = additionalProperties
 	}
 
