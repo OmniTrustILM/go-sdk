@@ -1,7 +1,7 @@
 /*
 Signature Formatting Provider v2 API
 
-REST API for implementations of custom v2 Signature Formatting Provider
+REST API for implementations of custom Signature Formatting Provider v2 for content signing
 
 API version: 2.21.0-SNAPSHOT
 Contact: ilm@omnitrust.com
@@ -25,8 +25,8 @@ type ValidateSigningProfileRequest struct {
 	Family string `json:"family" validate:"regexp=^[a-z][a-z0-9-]*$"`
 	// Attribute values the operator set on the Signing Profile, each checked against its definition before the platform sends it. The list carries the profile's whole set: validateProfile judges all of it, and an operation with an attribute listing reads only the names its own listing declares. May be an empty list, but must be present.
 	FormattingAttributes []RequestAttribute `json:"formattingAttributes"`
-	// Names of the groups and ungrouped request attributes a signing request may set, as the Signing Profile allows them. A required request attribute always has a profile value, which an allowed request may override; an optional value the profile leaves unset can come only from an allowed request. May be an empty set, but must be present.
-	AllowedRequestAttributes []string `json:"allowedRequestAttributes"`
+	// Names of the signing request attribute groups and ungrouped signing request attributes which a signing request may set, as the Signing Profile allows them. A required signing request attribute always has a profile value, which an allowed request may override; an optional value the profile leaves unset can come only from an allowed request. May be an empty set, but must be present.
+	AllowedSigningRequestAttributes []string `json:"allowedSigningRequestAttributes"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -36,11 +36,11 @@ type _ValidateSigningProfileRequest ValidateSigningProfileRequest
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewValidateSigningProfileRequest(family string, formattingAttributes []RequestAttribute, allowedRequestAttributes []string) *ValidateSigningProfileRequest {
+func NewValidateSigningProfileRequest(family string, formattingAttributes []RequestAttribute, allowedSigningRequestAttributes []string) *ValidateSigningProfileRequest {
 	this := ValidateSigningProfileRequest{}
 	this.Family = family
 	this.FormattingAttributes = formattingAttributes
-	this.AllowedRequestAttributes = allowedRequestAttributes
+	this.AllowedSigningRequestAttributes = allowedSigningRequestAttributes
 	return &this
 }
 
@@ -100,28 +100,28 @@ func (o *ValidateSigningProfileRequest) SetFormattingAttributes(v []RequestAttri
 	o.FormattingAttributes = v
 }
 
-// GetAllowedRequestAttributes returns the AllowedRequestAttributes field value
-func (o *ValidateSigningProfileRequest) GetAllowedRequestAttributes() []string {
+// GetAllowedSigningRequestAttributes returns the AllowedSigningRequestAttributes field value
+func (o *ValidateSigningProfileRequest) GetAllowedSigningRequestAttributes() []string {
 	if o == nil {
 		var ret []string
 		return ret
 	}
 
-	return o.AllowedRequestAttributes
+	return o.AllowedSigningRequestAttributes
 }
 
-// GetAllowedRequestAttributesOk returns a tuple with the AllowedRequestAttributes field value
+// GetAllowedSigningRequestAttributesOk returns a tuple with the AllowedSigningRequestAttributes field value
 // and a boolean to check if the value has been set.
-func (o *ValidateSigningProfileRequest) GetAllowedRequestAttributesOk() ([]string, bool) {
+func (o *ValidateSigningProfileRequest) GetAllowedSigningRequestAttributesOk() ([]string, bool) {
 	if o == nil {
 		return nil, false
 	}
-	return o.AllowedRequestAttributes, true
+	return o.AllowedSigningRequestAttributes, true
 }
 
-// SetAllowedRequestAttributes sets field value
-func (o *ValidateSigningProfileRequest) SetAllowedRequestAttributes(v []string) {
-	o.AllowedRequestAttributes = v
+// SetAllowedSigningRequestAttributes sets field value
+func (o *ValidateSigningProfileRequest) SetAllowedSigningRequestAttributes(v []string) {
+	o.AllowedSigningRequestAttributes = v
 }
 
 func (o ValidateSigningProfileRequest) MarshalJSON() ([]byte, error) {
@@ -136,7 +136,7 @@ func (o ValidateSigningProfileRequest) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
 	toSerialize["family"] = o.Family
 	toSerialize["formattingAttributes"] = o.FormattingAttributes
-	toSerialize["allowedRequestAttributes"] = o.AllowedRequestAttributes
+	toSerialize["allowedSigningRequestAttributes"] = o.AllowedSigningRequestAttributes
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value
@@ -152,7 +152,7 @@ func (o *ValidateSigningProfileRequest) UnmarshalJSON(data []byte) (err error) {
 	requiredProperties := []string{
 		"family",
 		"formattingAttributes",
-		"allowedRequestAttributes",
+		"allowedSigningRequestAttributes",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -184,7 +184,7 @@ func (o *ValidateSigningProfileRequest) UnmarshalJSON(data []byte) (err error) {
 	if err = json.Unmarshal(data, &additionalProperties); err == nil {
 		delete(additionalProperties, "family")
 		delete(additionalProperties, "formattingAttributes")
-		delete(additionalProperties, "allowedRequestAttributes")
+		delete(additionalProperties, "allowedSigningRequestAttributes")
 		o.AdditionalProperties = additionalProperties
 	}
 

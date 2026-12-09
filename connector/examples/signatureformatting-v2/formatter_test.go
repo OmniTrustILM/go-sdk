@@ -100,10 +100,10 @@ func TestEmbedSignatureValueErrors(t *testing.T) {
 
 func TestAttributesDeclarePrefixOnComputeOnly(t *testing.T) {
 	f := formatter{}
-	if got := f.Attributes(mdl.SIGNATUREFORMATTINGOPERATION_COMPUTE_DTBS); len(got.Profile) != 1 || len(got.Request) != 0 {
+	if got := f.Attributes(mdl.SIGNATUREFORMATTINGOPERATION_COMPUTE_DTBS); len(got.SigningProfile) != 1 || len(got.SigningRequest) != 0 {
 		t.Fatalf("%+v", got)
 	}
-	if got := f.Attributes(mdl.SIGNATUREFORMATTINGOPERATION_EMBED_SIGNATURE_VALUE); len(got.Profile) != 0 {
+	if got := f.Attributes(mdl.SIGNATUREFORMATTINGOPERATION_EMBED_SIGNATURE_VALUE); len(got.SigningProfile) != 0 {
 		t.Fatalf("%+v", got)
 	}
 }

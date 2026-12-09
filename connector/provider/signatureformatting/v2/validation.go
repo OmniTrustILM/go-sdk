@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -21,14 +22,15 @@ type field struct {
 func text(name, value string) field { return field{name, value != ""} }
 
 // request gathers what the handler checks of every request: required fields
-// first, then the family, the transfer mode and the signature algorithm
-// against the declaration. An empty mode or algorithm means the request
-// carries none.
+// first, then the family, the transfer mode, the signature algorithm and the
+// target level against the declaration. An empty mode, algorithm or level
+// means the request carries none.
 type request struct {
 	family    string
 	fields    []field
 	mode      mdl.DocumentTransferMode
 	algorithm mdl.SignatureAlgorithm
+	level     mdl.SignatureLevel
 }
 
 func (h *Handler) validate(q request) error {
@@ -50,6 +52,9 @@ func (h *Handler) validate(q request) error {
 	if q.algorithm != "" && len(fam.SignatureAlgorithms) > 0 && !slices.Contains(fam.SignatureAlgorithms, q.algorithm) {
 		return ParameterUnsupported("signature algorithm %q is not supported; supported: %v", q.algorithm, fam.SignatureAlgorithms)
 	}
+	if q.level != "" && !h.decl.declares(q.level) {
+		return h.unsupportedLevel(q.level)
+	}
 	return nil
 }
 
@@ -67,6 +72,7 @@ func (h *Handler) checkComputeDtbs(in *mdl.ComputeDtbsRequest) error {
 		},
 		mode:      mode,
 		algorithm: in.SignatureAlgorithm,
+		level:     in.TargetLevel,
 	})
 }
 
@@ -122,8 +128,9 @@ func documentMode(name string, d *mdl.DocumentTransfer) (mdl.DocumentTransferMod
 	}
 }
 
-// decode reads a request body. A body that is not JSON is 400 BAD_REQUEST; a
-// body that is JSON but not a valid request is 422 VALIDATION_FAILED.
+// decode reads a request body. A body that is not JSON, or that carries a value
+// outside the published enum values, is 400 BAD_REQUEST; a body that is JSON
+// but not a valid request is 422 VALIDATION_FAILED.
 func (h *Handler) decode(w http.ResponseWriter, r *http.Request, v any) error {
 	err := shared.DecodeJSON(w, r, v, h.MaxBytes, h.Strict)
 	var se *shared.Error
@@ -132,6 +139,9 @@ func (h *Handler) decode(w http.ResponseWriter, r *http.Request, v any) error {
 	}
 	if se.Status == http.StatusBadRequest && se.Cause != nil && isTransferModeError(se.Cause) {
 		return shared.BadRequest("BAD_REQUEST", "a document must carry a transferMode of inline or digestOnly").WithCause(err)
+	}
+	if se.Status == http.StatusBadRequest && se.Cause != nil && (isUnknownEnumCode(se.Cause) || isUnknownDiscriminator(se.Cause)) {
+		return shared.BadRequest("BAD_REQUEST", "a value is outside the published enum values: %v", se.Cause).WithCause(err)
 	}
 	if se.Status == http.StatusBadRequest && (se.ErrorCode != "INVALID_JSON" || se.Cause == nil || isSyntaxError(se.Cause)) {
 		return shared.BadRequest("BAD_REQUEST", "%s", se.Detail).WithCause(err)
@@ -156,6 +166,31 @@ func isTransferModeError(err error) bool {
 	return strings.Contains(err.Error(), "DocumentTransfer: unknown transferMode")
 }
 
+// generatedEnumRefusal is how a generated enum's UnmarshalJSON words a code it
+// does not list: "<code> is not a valid <Enum>".
+const generatedEnumRefusal = " is not a valid "
+
+// isUnknownEnumCode reports whether a decode failed on a code outside a
+// generated enum.
+func isUnknownEnumCode(err error) bool {
+	return strings.Contains(err.Error(), generatedEnumRefusal)
+}
+
+// generatedDiscriminatorRefusal matches how a generated oneOf decoder words a
+// discriminator value it does not list: `<Type>: unknown <field> "<value>"`. An
+// empty value is a missing field, which stays a validation failure.
+var generatedDiscriminatorRefusal = regexp.MustCompile(`: unknown \w+ "[^"]`)
+
+// isUnknownDiscriminator reports whether a decode failed on a discriminator
+// value outside a generated oneOf, such as an attribute's version or contentType.
+func isUnknownDiscriminator(err error) bool {
+	return generatedDiscriminatorRefusal.MatchString(err.Error())
+}
+
 func (h *Handler) unsupportedLevel(level mdl.SignatureLevel) error {
-	return ParameterUnsupported("the %s level is not supported: family %q does not declare it", level, h.decl.family.Code)
+	declared := make([]mdl.SignatureLevel, 0, len(h.decl.family.Levels))
+	for _, l := range h.decl.family.Levels {
+		declared = append(declared, l.Level)
+	}
+	return ParameterUnsupported("the %s level is not supported: family %q does not declare it; supported: %v", level, h.decl.family.Code, declared)
 }

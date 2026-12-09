@@ -327,7 +327,7 @@ func TestResolveProblemTypeURI(t *testing.T) {
 		{name: "registered cryptography code", errorCode: "KEY_TYPE_NOT_IMPORTABLE", want: "https://docs.otilm.com/problems/connector/cryptography/KEY_TYPE_NOT_IMPORTABLE"},
 		{name: "registered key lifecycle code", errorCode: "SIGNER_MISMATCH", want: "https://docs.otilm.com/problems/connector/keyLifecycle/SIGNER_MISMATCH"},
 		{name: "registered replay-context code with no interface", errorCode: "CONTEXT_MISMATCH", want: "https://docs.otilm.com/problems/connector/CONTEXT_MISMATCH"},
-		{name: "registered connector code with no interface", errorCode: "DOCUMENT_TOO_LARGE", want: "https://docs.otilm.com/problems/connector/DOCUMENT_TOO_LARGE"},
+		{name: "registered connector code with no interface", errorCode: "DOCUMENT_MALFORMED", want: "https://docs.otilm.com/problems/connector/DOCUMENT_MALFORMED"},
 		{name: "registered attribute rejection code with no interface", errorCode: "ATTRIBUTES_REJECTED", want: "https://docs.otilm.com/problems/connector/ATTRIBUTES_REJECTED"},
 		{name: "unregistered code falls back to common", errorCode: "WIDGET_EXPLODED", want: "https://docs.otilm.com/problems/common/WIDGET_EXPLODED"},
 		{name: "about:blank resolves", errorCode: "VALIDATION_FAILED", typeURI: "about:blank", want: "https://docs.otilm.com/problems/common/VALIDATION_FAILED"},

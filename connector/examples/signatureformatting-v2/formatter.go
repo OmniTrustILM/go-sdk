@@ -46,11 +46,11 @@ func (formatter) Attributes(op signatureformatting.Operation) signatureformattin
 		ContentType:   mdl.ATTRIBUTECONTENTTYPE_STRING,
 		Properties:    mdl.DataAttributeProperties{Label: "Prefix", Visible: true, Required: true},
 	})
-	return signatureformatting.Attributes{Profile: []mdl.BaseAttributeDto{mdl.BaseAttributeDtoV3AsBaseAttributeDto(&v3)}}
+	return signatureformatting.Attributes{SigningProfile: []mdl.BaseAttributeDto{mdl.BaseAttributeDtoV3AsBaseAttributeDto(&v3)}}
 }
 
 func (f formatter) ComputeDtbs(_ context.Context, req *mdl.ComputeDtbsRequest) (*mdl.ComputeDtbsResponse, error) {
-	values, err := signatureformatting.Resolve(f.Attributes(mdl.SIGNATUREFORMATTINGOPERATION_COMPUTE_DTBS), req.FormattingAttributes, req.RequestAttributes)
+	values, err := signatureformatting.Resolve(f.Attributes(mdl.SIGNATUREFORMATTINGOPERATION_COMPUTE_DTBS), req.FormattingAttributes, req.SigningRequestAttributes)
 	if err != nil {
 		return nil, err
 	}

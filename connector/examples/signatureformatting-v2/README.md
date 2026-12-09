@@ -8,7 +8,7 @@ feature, with v2 info and health
 endpoints and the SDK metrics endpoint. It serves one signature family, `demo`,
 at the `signed` level, with `inline` document transfer.
 
-The family has no real format. It declares one profile attribute of
+The family has no real format. It declares one signing profile attribute of
 `computeDtbs`, `prefix` (a required string), accepts the signature algorithm
 `SHA256withRSA` only, and works as follows:
 
@@ -17,9 +17,6 @@ The family has no real format. It declares one profile attribute of
   formatting context.
 - `embedSignatureValue` returns the formatting context followed by the signature
   value, as `application/octet-stream`.
-
-Operations above the signed level, such as `extendToLevel`, are answered with
-422 `PARAMETER_UNSUPPORTED`.
 
 ## Tests
 

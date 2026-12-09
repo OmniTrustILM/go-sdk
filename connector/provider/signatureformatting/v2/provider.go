@@ -4,10 +4,9 @@
 //
 // A connector serves one signature family. The handler checks what is common
 // to every family (body fields, family, transfer mode, signature algorithm,
-// declared levels) and leaves the format to the Provider. Operations beyond
-// the signed level are optional: the provider implements SignatureTimestamper,
-// ArchiveTimestamper and Extender as its family needs, and NewHandler checks
-// that every declared level has its capability. A provider that judges
+// declared levels) and leaves the format to the Provider. The timestamped
+// level is optional. A provider whose family declares it also implements
+// SignatureTimestamper. NewHandler checks this. A provider that judges
 // profiles also implements ProfileValidator.
 package signatureformatting
 
@@ -25,20 +24,21 @@ type Operation = mdl.SignatureFormattingOperation
 
 // Attributes are the attribute definitions of one operation. The operator sets
 // profile values on the signing profile, and a signing request the profile
-// permits may set or override a request attribute's value.
+// permits may set or override a signing request attribute's value.
 type Attributes struct {
-	Profile []mdl.BaseAttributeDto
-	Request []mdl.BaseAttributeDto
+	SigningProfile []mdl.BaseAttributeDto
+	SigningRequest []mdl.BaseAttributeDto
 }
 
 // Provider is the surface every content-signing formatting connector
 // implements: its family, the attributes of each operation, and the two
 // operations of the signed level.
 //
-// Family and Attributes are read once by NewHandler. Request attributes must
-// be data attributes, and a name must have one definition across operations.
-// The handler has already checked the body fields, the family, the transfer
-// mode and the signature algorithm when a method runs.
+// Family and Attributes are read once by NewHandler. Signing request attributes
+// must be data attributes, and a name must have one definition across
+// operations. The handler has already checked the body fields, the family, the
+// transfer mode, the signature algorithm and the target level when a method
+// runs.
 type Provider interface {
 	Family() Family
 	Attributes(op Operation) Attributes
@@ -58,18 +58,4 @@ type ProfileValidator interface {
 type SignatureTimestamper interface {
 	ComputeSignatureTimestampImprint(ctx context.Context, req *mdl.SignedDocumentRequest) (*mdl.TimestampImprintResponse, error)
 	EmbedSignatureTimestamp(ctx context.Context, req *mdl.EmbedTimestampRequest) (*mdl.SignedDocumentResponse, error)
-}
-
-// ArchiveTimestamper serves the archival level.
-type ArchiveTimestamper interface {
-	ComputeArchiveTimestampImprint(ctx context.Context, req *mdl.SignedDocumentRequest) (*mdl.TimestampImprintResponse, error)
-	EmbedArchiveTimestamp(ctx context.Context, req *mdl.EmbedTimestampRequest) (*mdl.SignedDocumentResponse, error)
-}
-
-// Extender serves the long_term level. A synchronous ExtendToLevelResponse and
-// a COMPLETED status must set MediaType, which the platform requires of the result.
-type Extender interface {
-	ExtendToLevel(ctx context.Context, req *mdl.ExtendToLevelRequest) (*mdl.ExtendToLevelResponse, error)
-	ExtendStatus(ctx context.Context, req *mdl.ExtendOperationTrackingRequest) (*mdl.ExtendOperationStatusResponse, error)
-	ExtendCancel(ctx context.Context, req *mdl.ExtendOperationTrackingRequest) error
 }
