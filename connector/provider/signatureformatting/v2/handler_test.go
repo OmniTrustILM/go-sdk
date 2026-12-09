@@ -23,8 +23,6 @@ const base = DefaultBasePath
 var (
 	levelSigned      = mdl.SIGNATURELEVEL_SIGNED
 	levelTimestamped = mdl.SIGNATURELEVEL_TIMESTAMPED
-	levelLongTerm    = mdl.SIGNATURELEVEL_LONG_TERM
-	levelArchival    = mdl.SIGNATURELEVEL_ARCHIVAL
 )
 
 func demoFamily(levels ...mdl.SignatureLevel) Family {
@@ -113,28 +111,6 @@ func (timestampMethods) EmbedSignatureTimestamp(context.Context, *mdl.EmbedTimes
 	return mdl.NewSignedDocumentResponse("c2ln", "application/octet-stream"), nil
 }
 
-type archiveMethods struct{}
-
-func (archiveMethods) ComputeArchiveTimestampImprint(context.Context, *mdl.SignedDocumentRequest) (*mdl.TimestampImprintResponse, error) {
-	return mdl.NewTimestampImprintResponse("YXJj", mdl.DIGESTALGORITHM_SHA_256), nil
-}
-func (archiveMethods) EmbedArchiveTimestamp(context.Context, *mdl.EmbedTimestampRequest) (*mdl.SignedDocumentResponse, error) {
-	return mdl.NewSignedDocumentResponse("YXJj", "application/octet-stream"), nil
-}
-
-type extendMethods struct{ cancelled *bool }
-
-func (extendMethods) ExtendToLevel(context.Context, *mdl.ExtendToLevelRequest) (*mdl.ExtendToLevelResponse, error) {
-	return mdl.NewExtendToLevelResponse(), nil
-}
-func (extendMethods) ExtendStatus(context.Context, *mdl.ExtendOperationTrackingRequest) (*mdl.ExtendOperationStatusResponse, error) {
-	return mdl.NewExtendOperationStatusResponse(mdl.OPERATIONSTATUS_COMPLETED), nil
-}
-func (e extendMethods) ExtendCancel(context.Context, *mdl.ExtendOperationTrackingRequest) error {
-	*e.cancelled = true
-	return nil
-}
-
 type withValidator struct {
 	*basic
 	validateMethods
@@ -145,27 +121,15 @@ type withTimestamp struct {
 	timestampMethods
 }
 
-type withArchive struct {
-	*basic
-	archiveMethods
-}
-
-type withExtend struct {
-	*basic
-	extendMethods
-}
-
 // full implements every optional capability.
 type full struct {
 	*basic
 	validateMethods
 	timestampMethods
-	archiveMethods
-	extendMethods
 }
 
-func newFull(cancelled *bool) *full {
-	return &full{basic: newBasic(levelSigned, levelTimestamped, levelLongTerm, levelArchival), extendMethods: extendMethods{cancelled}}
+func newFull() *full {
+	return &full{basic: newBasic(levelSigned, levelTimestamped)}
 }
 
 func serve(t *testing.T, p Provider, opts ...Option) *shared.Connector {
@@ -269,15 +233,11 @@ var (
 	common    = body{"family": "demo", "formattingAttributes": []any{}}
 
 	dtbsBody = common.with("document", inlineDoc).with("signerCertificateChain", []string{"Y2VydA=="}).
-			with("signingTime", "2026-11-24T12:00:00Z").with("signatureAlgorithm", "SHA256withRSA").with("signingRequestAttributes", []any{})
-	embedBody  = common.with("signatureValue", "c2ln").with("signatureAlgorithm", "SHA256withRSA").with("formattingContext", "Y3R4")
-	signedBody = common.with("signedDocument", "c2Q=")
-	stampBody  = signedBody.with("timestampToken", "dG9rZW4=")
-	extendBody = signedBody.with("targetLevel", "long_term").with("certificateChain", body{"certificates": []any{}, "trustAnchors": []any{}}).
-			with("executionMode", "synchronous")
-	trackingBody = body{"operationMeta": []any{body{"uuid": "d0235059-d463-4937-a2aa-20efdd000002", "name": "handle", "version": 3,
-		"schemaVersion": "v3", "type": "meta", "contentType": "string", "properties": body{"label": "Handle", "visible": false},
-		"content": []any{body{"contentType": "string", "data": "op-1"}}}}}
+			with("signingTime", "2026-11-24T12:00:00Z").with("signatureAlgorithm", "SHA256withRSA").with("targetLevel", "signed").
+			with("signingRequestAttributes", []any{})
+	embedBody   = common.with("signatureValue", "c2ln").with("signatureAlgorithm", "SHA256withRSA").with("formattingContext", "Y3R4")
+	signedBody  = common.with("signedDocument", "c2Q=")
+	stampBody   = signedBody.with("timestampToken", "dG9rZW4=")
 	profileBody = common.with("allowedSigningRequestAttributes", []any{})
 )
 
@@ -388,12 +348,12 @@ func TestBodiesThatAreNotRequests(t *testing.T) {
 	for name, b := range map[string]any{
 		"unknown transfer mode":         dtbsBody.with("document", body{"transferMode": "stream"}),
 		"absent transfer mode":          dtbsBody.with("document", body{"document": "aGk="}),
-		"detached without transferMode": extendBody.with("detachedContent", body{"document": "aGk="}),
+		"detached without transferMode": signedBody.with("detachedContent", body{"document": "aGk="}),
 	} {
 		t.Run(name, func(t *testing.T) {
 			route := "computeDtbs"
 			if _, ok := b.(body)["signedDocument"]; ok {
-				route = "extendToLevel"
+				route = "computeSignatureTimestampImprint"
 			}
 			if detail := wantProblem(t, post(t, c, route, b), 400, "BAD_REQUEST"); !strings.Contains(detail, "transferMode") {
 				t.Fatalf("detail %q does not name transferMode", detail)
@@ -401,19 +361,32 @@ func TestBodiesThatAreNotRequests(t *testing.T) {
 		})
 	}
 	for name, b := range map[string]any{
-		"wrong field type":       dtbsBody.with("family", 5),
-		"null signing time":      dtbsBody.with("signingTime", nil),
-		"unknown algorithm code": dtbsBody.with("signatureAlgorithm", "SHA1withDSA"),
+		"wrong field type":              dtbsBody.with("family", 5),
+		"null signing time":             dtbsBody.with("signingTime", nil),
+		"attribute without contentType": dtbsBody.with("signingRequestAttributes", []any{attributeV3(body{"data": "x"})}),
 	} {
 		t.Run(name, func(t *testing.T) { wantProblem(t, post(t, c, "computeDtbs", b), 422, "VALIDATION_FAILED") })
 	}
+	for name, b := range map[string]any{
+		"unknown algorithm code":        dtbsBody.with("signatureAlgorithm", "SHA1withDSA"),
+		"unknown level code":            dtbsBody.with("targetLevel", "platinum"),
+		"unknown attribute version":     dtbsBody.with("signingRequestAttributes", []any{body{"uuid": "u", "name": "n", "contentType": "string", "version": "v4"}}),
+		"unknown attribute contentType": dtbsBody.with("signingRequestAttributes", []any{attributeV3(body{"data": "x", "contentType": "colour"})}),
+	} {
+		t.Run(name, func(t *testing.T) { wantProblem(t, post(t, c, "computeDtbs", b), 400, "BAD_REQUEST") })
+	}
+}
+
+// attributeV3 is a well-formed v3 signing request attribute carrying one content item.
+func attributeV3(content body) body {
+	return body{"uuid": "u", "name": "n", "contentType": "string", "version": "v3", "content": []any{content}}
 }
 
 func TestComputeDtbsRejections(t *testing.T) {
 	p := newBasic(levelSigned)
 	p.family.SignatureAlgorithms = []mdl.SignatureAlgorithm{mdl.SIGNATUREALGORITHM_SHA256WITH_RSA}
 	c := serve(t, p)
-	for _, f := range []string{"family", "document", "signerCertificateChain", "signingTime", "signatureAlgorithm"} {
+	for _, f := range []string{"family", "document", "signerCertificateChain", "signingTime", "signatureAlgorithm", "targetLevel"} {
 		t.Run("missing "+f, func(t *testing.T) {
 			detail := wantProblem(t, post(t, c, "computeDtbs", dtbsBody.without(f)), 422, "VALIDATION_FAILED")
 			if !strings.Contains(detail, f) {
@@ -434,6 +407,7 @@ func TestComputeDtbsRejections(t *testing.T) {
 		"other family":        {dtbsBody.with("family", "other"), "PARAMETER_UNSUPPORTED", "demo"},
 		"digest only":         {dtbsBody.with("document", digestDoc), "PARAMETER_UNSUPPORTED", "inline"},
 		"other algorithm":     {dtbsBody.with("signatureAlgorithm", "SHA256withECDSA"), "PARAMETER_UNSUPPORTED", "SHA256withRSA"},
+		"undeclared level":    {dtbsBody.with("targetLevel", "timestamped"), "PARAMETER_UNSUPPORTED", "timestamped"},
 		"field before family": {dtbsBody.with("family", "other").without("signingTime"), "VALIDATION_FAILED", "signingTime"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -454,6 +428,25 @@ func TestComputeDtbsReachesProvider(t *testing.T) {
 	}
 	if p.gotDtbs == nil || p.gotDtbs.Family != "demo" || p.gotDtbs.Document.InlineDocumentTransfer == nil {
 		t.Fatalf("provider saw %+v", p.gotDtbs)
+	}
+}
+
+func TestComputeDtbsReachesProviderAtADeclaredTimestampedLevel(t *testing.T) {
+	p := newFull()
+	c := serve(t, p)
+	if w := post(t, c, "computeDtbs", dtbsBody.with("targetLevel", "timestamped")); w.Code != 200 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if p.gotDtbs == nil || p.gotDtbs.TargetLevel != levelTimestamped {
+		t.Fatalf("provider saw %+v", p.gotDtbs)
+	}
+}
+
+func TestUndeclaredLevelRefusalNamesTheDeclaredLevels(t *testing.T) {
+	c := serve(t, newBasic(levelSigned))
+	detail := wantProblem(t, post(t, c, "computeDtbs", dtbsBody.with("targetLevel", "timestamped")), 422, "PARAMETER_UNSUPPORTED")
+	if !strings.Contains(detail, "supported: [signed]") {
+		t.Fatalf("detail %q does not name the declared levels", detail)
 	}
 }
 
@@ -569,9 +562,6 @@ type optionalRoute struct {
 var optionalRoutes = []optionalRoute{
 	{"computeSignatureTimestampImprint", signedBody, "timestamped"},
 	{"embedSignatureTimestamp", stampBody, "timestamped"},
-	{"computeArchiveTimestampImprint", signedBody, "archival"},
-	{"embedArchiveTimestamp", stampBody, "archival"},
-	{"extendToLevel", extendBody, "long_term"},
 }
 
 func TestOptionalRoutesWithoutCapability(t *testing.T) {
@@ -586,12 +576,6 @@ func TestOptionalRoutesWithoutCapability(t *testing.T) {
 			wantProblem(t, post(t, c, tc.route, tc.body.with("family", "other")), 422, "PARAMETER_UNSUPPORTED")
 		})
 	}
-	wantProblem(t, post(t, c, "extendToLevel/status", trackingBody), 404, "OPERATION_NOT_TRACKED")
-	wantProblem(t, post(t, c, "extendToLevel/cancel", trackingBody), 404, "OPERATION_NOT_TRACKED")
-	wantProblem(t, post(t, c, "extendToLevel/status", trackingBody.with("family", "other")), 404, "OPERATION_NOT_TRACKED")
-	wantProblem(t, post(t, c, "extendToLevel", extendBody.with("targetLevel", "archival")), 422, "VALIDATION_FAILED")
-	wantProblem(t, post(t, c, "extendToLevel/status", trackingBody.with("operationMeta", []any{})), 422, "VALIDATION_FAILED")
-	wantProblem(t, post(t, c, "extendToLevel/cancel", trackingBody.with("operationMeta", nil)), 422, "VALIDATION_FAILED")
 	for _, op := range operations {
 		w := get(t, c, string(op)+"/attributes?family=demo")
 		if op != mdl.SIGNATUREFORMATTINGOPERATION_COMPUTE_DTBS && op != mdl.SIGNATUREFORMATTINGOPERATION_EMBED_SIGNATURE_VALUE &&
@@ -602,8 +586,7 @@ func TestOptionalRoutesWithoutCapability(t *testing.T) {
 }
 
 func TestOptionalRoutesWithCapability(t *testing.T) {
-	var cancelled bool
-	c := serve(t, newFull(&cancelled))
+	c := serve(t, newFull())
 	for _, tc := range optionalRoutes {
 		t.Run(tc.route, func(t *testing.T) {
 			if w := post(t, c, tc.route, tc.body); w.Code != 200 {
@@ -611,27 +594,18 @@ func TestOptionalRoutesWithCapability(t *testing.T) {
 			}
 		})
 	}
-	got := decodeBody[mdl.ExtendOperationStatusResponse](t, post(t, c, "extendToLevel/status", trackingBody))
-	if got.Status != mdl.OPERATIONSTATUS_COMPLETED {
-		t.Fatalf("status = %+v", got)
-	}
-	if w := post(t, c, "extendToLevel/cancel", trackingBody); w.Code != 204 || !cancelled {
-		t.Fatalf("cancel: %d, reached provider %v", w.Code, cancelled)
-	}
 }
 
 func TestOnlyDeclaredLevelsAreServed(t *testing.T) {
-	var cancelled bool
-	p := newFull(&cancelled)
+	p := newFull()
 	p.family = demoFamily(levelSigned)
 	c := serve(t, p)
 	wantProblem(t, post(t, c, "embedSignatureTimestamp", stampBody), 422, "PARAMETER_UNSUPPORTED")
-	wantProblem(t, post(t, c, "extendToLevel/cancel", trackingBody), 404, "OPERATION_NOT_TRACKED")
 }
 
 func TestCapabilityDoesNotServeUndeclaredLevels(t *testing.T) {
-	c := serve(t, withArchive{basic: newBasic(levelSigned)})
-	wantProblem(t, post(t, c, "embedArchiveTimestamp", stampBody), 422, "PARAMETER_UNSUPPORTED")
+	c := serve(t, withTimestamp{basic: newBasic(levelSigned)})
+	wantProblem(t, post(t, c, "computeSignatureTimestampImprint", signedBody), 422, "PARAMETER_UNSUPPORTED")
 }
 
 func TestMountsAllRoutes(t *testing.T) {
@@ -644,8 +618,6 @@ func TestMountsAllRoutes(t *testing.T) {
 	want := []string{
 		"GET /declaration", "GET /{operation}/attributes", "POST /validateProfile", "POST /computeDtbs",
 		"POST /embedSignatureValue", "POST /computeSignatureTimestampImprint", "POST /embedSignatureTimestamp",
-		"POST /computeArchiveTimestampImprint", "POST /embedArchiveTimestamp", "POST /extendToLevel",
-		"POST /extendToLevel/status", "POST /extendToLevel/cancel",
 	}
 	for i := range want {
 		method, route, _ := strings.Cut(want[i], " /")
@@ -669,11 +641,11 @@ func TestDocumentModeRefusesAnEmptyTransfer(t *testing.T) {
 }
 
 func TestDetachedContentIsChecked(t *testing.T) {
-	var cancelled bool
-	c := serve(t, newFull(&cancelled))
-	wantProblem(t, post(t, c, "extendToLevel", extendBody.with("detachedContent", digestDoc)), 422, "PARAMETER_UNSUPPORTED")
-	wantProblem(t, post(t, c, "extendToLevel", extendBody.with("detachedContent", body{"transferMode": "inline", "document": ""})), 422, "VALIDATION_FAILED")
-	if w := post(t, c, "extendToLevel", extendBody.with("detachedContent", inlineDoc)); w.Code != 200 {
+	c := serve(t, newFull())
+	route := "computeSignatureTimestampImprint"
+	wantProblem(t, post(t, c, route, signedBody.with("detachedContent", digestDoc)), 422, "PARAMETER_UNSUPPORTED")
+	wantProblem(t, post(t, c, route, signedBody.with("detachedContent", body{"transferMode": "inline", "document": ""})), 422, "VALIDATION_FAILED")
+	if w := post(t, c, route, signedBody.with("detachedContent", inlineDoc)); w.Code != 200 {
 		t.Fatalf("%d %s", w.Code, w.Body)
 	}
 }

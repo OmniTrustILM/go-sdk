@@ -158,15 +158,13 @@ var (
 
 		// Document handling, raised by the content-signing formatting
 		// contract. Cross-interface upstream, so no iface segment.
-		"DOCUMENT_MALFORMED":              {category: CategoryConnector, retryable: false},
-		"DOCUMENT_TOO_LARGE":              {category: CategoryConnector, retryable: false},
-		"SIGNATURE_NOT_FOUND":             {category: CategoryConnector, retryable: false},
-		"PARAMETER_UNSUPPORTED":           {category: CategoryConnector, retryable: false},
-		"SIGNATURE_PLACEMENT_REJECTED":    {category: CategoryConnector, retryable: false},
-		"DOCUMENT_SIGNING_FORBIDDEN":      {category: CategoryConnector, retryable: false},
-		"ATTRIBUTES_REJECTED":             {category: CategoryConnector, retryable: false},
-		"SIGNATURE_LEVEL_NOT_REACHED":     {category: CategoryConnector, retryable: false},
-		"VALIDATION_MATERIAL_UNAVAILABLE": {category: CategoryConnector, retryable: false},
+		"DOCUMENT_MALFORMED":                     {category: CategoryConnector, retryable: false},
+		"SIGNATURE_NOT_FOUND":                    {category: CategoryConnector, retryable: false},
+		"PARAMETER_UNSUPPORTED":                  {category: CategoryConnector, retryable: false},
+		"SIGNATURE_PLACEMENT_REJECTED":           {category: CategoryConnector, retryable: false},
+		"SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED": {category: CategoryConnector, retryable: false},
+		"DOCUMENT_SIGNING_FORBIDDEN":             {category: CategoryConnector, retryable: false},
+		"ATTRIBUTES_REJECTED":                    {category: CategoryConnector, retryable: false},
 
 		// connector/authority, non-retryable
 		"CSR_MALFORMED":            {category: CategoryConnector, iface: ifaceAuthority, retryable: false},

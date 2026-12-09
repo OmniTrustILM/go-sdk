@@ -39,11 +39,10 @@ func TestNewHandler(t *testing.T) {
 		{"blank label", func() Provider { return withFamily(func(f *Family) { f.Label = " " }) }, "family label"},
 		{"no levels", func() Provider { return newBasic() }, "no levels"},
 		{"first level timestamped", func() Provider { return newBasic(levelTimestamped) }, `level 1 is "timestamped"`},
-		{"gap in levels", func() Provider { return newBasic(levelSigned, levelLongTerm) }, `level 2 is "long_term"`},
 		{"repeated level", func() Provider { return newBasic(levelSigned, levelSigned) }, `level 2 is "signed"`},
 		{"too many levels", func() Provider {
-			return newBasic(levelSigned, levelTimestamped, levelLongTerm, levelArchival, levelArchival)
-		}, `level 5 is "archival"`},
+			return newBasic(levelSigned, levelTimestamped, levelTimestamped)
+		}, `level 3 is "timestamped"`},
 		{"no transfer modes", func() Provider { return withFamily(func(f *Family) { f.TransferModes = nil }) }, "no transfer modes"},
 		{"name in both lists", func() Provider {
 			return withAttrs(computeDtbs, Attributes{SigningProfile: list(str("a", "A")), SigningRequest: list(str("a", "A"))})
@@ -108,13 +107,7 @@ func TestNewHandler(t *testing.T) {
 			return withAttrs(computeDtbs, Attributes{SigningRequest: list(strInGroup("t", "_seal"))})
 		}, ""},
 		{"timestamped without SignatureTimestamper", func() Provider { return newBasic(levelSigned, levelTimestamped) }, "SignatureTimestamper"},
-		{"long_term without Extender", func() Provider {
-			return withTimestamp{basic: newBasic(levelSigned, levelTimestamped, levelLongTerm)}
-		}, "Extender"},
-		{"archival without ArchiveTimestamper", func() Provider {
-			return &fullExceptArchive{full: newFull(new(bool)), levels: []mdl.SignatureLevel{levelSigned, levelTimestamped, levelLongTerm, levelArchival}}
-		}, "ArchiveTimestamper"},
-		{"every capability", func() Provider { return newFull(new(bool)) }, ""},
+		{"every capability", func() Provider { return newFull() }, ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -160,18 +153,6 @@ func withAttrs(op Operation, a Attributes) *basic {
 	p.attrs = map[Operation]Attributes{op: a}
 	return p
 }
-
-// fullExceptArchive declares every level but hides the archive capability.
-type fullExceptArchive struct {
-	*full
-	levels []mdl.SignatureLevel
-}
-
-func (f *fullExceptArchive) Family() Family { return demoFamily(f.levels...) }
-
-// ComputeArchiveTimestampImprint shadows the promoted method with a different
-// signature, so the type no longer implements ArchiveTimestamper.
-func (f *fullExceptArchive) ComputeArchiveTimestampImprint() {}
 
 type countingProvider struct {
 	*basic

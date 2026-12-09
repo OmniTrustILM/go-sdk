@@ -35,10 +35,8 @@ type Handler struct {
 
 	validator ProfileValidator
 
-	// Set only when the family declares the level they serve.
+	// Set only when the family declares the timestamped level.
 	sigStamp SignatureTimestamper
-	arcStamp ArchiveTimestamper
-	extender Extender
 }
 
 // NewHandler reads the provider's family and the attributes of every operation
@@ -56,12 +54,6 @@ func NewHandler(p Provider, opts ...Option) (*Handler, error) {
 	h := &Handler{Config: handlerbase.NewConfig(DefaultBasePath), provider: p, decl: decl}
 	h.validator, _ = p.(ProfileValidator)
 	if h.sigStamp, err = capability[SignatureTimestamper](p, decl, mdl.SIGNATURELEVEL_TIMESTAMPED, "SignatureTimestamper"); err != nil {
-		return nil, fmt.Errorf("signatureformatting v2: %w", err)
-	}
-	if h.extender, err = capability[Extender](p, decl, mdl.SIGNATURELEVEL_LONG_TERM, "Extender"); err != nil {
-		return nil, fmt.Errorf("signatureformatting v2: %w", err)
-	}
-	if h.arcStamp, err = capability[ArchiveTimestamper](p, decl, mdl.SIGNATURELEVEL_ARCHIVAL, "ArchiveTimestamper"); err != nil {
 		return nil, fmt.Errorf("signatureformatting v2: %w", err)
 	}
 	// Core finds a content-signing connector by this feature.
@@ -105,9 +97,4 @@ func (h *Handler) Mount(r shared.Router) {
 	r.Handle(http.MethodPost, signing+"/embedSignatureValue", h.embedSignatureValue)
 	r.Handle(http.MethodPost, signing+"/computeSignatureTimestampImprint", h.computeSignatureTimestampImprint)
 	r.Handle(http.MethodPost, signing+"/embedSignatureTimestamp", h.embedSignatureTimestamp)
-	r.Handle(http.MethodPost, signing+"/computeArchiveTimestampImprint", h.computeArchiveTimestampImprint)
-	r.Handle(http.MethodPost, signing+"/embedArchiveTimestamp", h.embedArchiveTimestamp)
-	r.Handle(http.MethodPost, signing+"/extendToLevel", h.extendToLevel)
-	r.Handle(http.MethodPost, signing+"/extendToLevel/status", h.getExtendToLevelStatus)
-	r.Handle(http.MethodPost, signing+"/extendToLevel/cancel", h.cancelExtendToLevel)
 }

@@ -46,7 +46,7 @@ func TestComputeDtbsRequestRoundTrip(t *testing.T) {
 	}
 	for name, doc := range documents {
 		t.Run(name, func(t *testing.T) {
-			in := *NewComputeDtbsRequest("mrtd-sod", attrs, doc, []string{"Y2VydA=="}, signingTime, SIGNATUREALGORITHM_SHA256WITH_RSA, []RequestAttribute{})
+			in := *NewComputeDtbsRequest("mrtd-sod", attrs, doc, []string{"Y2VydA=="}, signingTime, SIGNATUREALGORITHM_SHA256WITH_RSA, SIGNATURELEVEL_SIGNED, []RequestAttribute{})
 			got := roundTrip(t, in)
 			if (got.Document.InlineDocumentTransfer == nil) != (in.Document.InlineDocumentTransfer == nil) {
 				t.Fatalf("variant: got %+v, want %+v", got.Document, in.Document)
