@@ -75,6 +75,7 @@ func TestSignatureFormattingV2ComputeAndEmbed(t *testing.T) {
 		"signerCertificateChain":   []string{b64([]byte("cert"))},
 		"signingTime":              "2026-01-01T00:00:00Z",
 		"signatureAlgorithm":       "SHA256withRSA",
+		"targetLevel":              "signed",
 		"signingRequestAttributes": []any{},
 		"formattingAttributes": []any{map[string]any{
 			"uuid": "5b0c3f1e-7a54-4c1d-9d38-2f6a1c8e4b70", "name": "prefix", "version": "v3", "contentType": "string",
@@ -102,17 +103,14 @@ func TestSignatureFormattingV2ComputeAndEmbed(t *testing.T) {
 	h.AssertLogsConform(t)
 }
 
-func TestSignatureFormattingV2ExtendToLevelUnsupported(t *testing.T) {
+func TestSignatureFormattingV2SignatureTimestampUnsupported(t *testing.T) {
 	h := startConnector(t)
 	body := map[string]any{
 		"family":               "demo",
 		"formattingAttributes": []any{},
 		"signedDocument":       b64([]byte("signed")),
-		"targetLevel":          "long_term",
-		"certificateChain":     map[string]any{"certificates": []string{}, "trustAnchors": []string{}},
-		"executionMode":        "synchronous",
 	}
-	resp := h.Do(t, itest.Request{Method: http.MethodPost, Path: signing + "/extendToLevel", Body: body})
+	resp := h.Do(t, itest.Request{Method: http.MethodPost, Path: signing + "/computeSignatureTimestampImprint", Body: body})
 	itest.AssertProblem(t, resp, 422, "PARAMETER_UNSUPPORTED")
 	h.AssertLogsConform(t)
 }

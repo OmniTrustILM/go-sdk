@@ -25,9 +25,6 @@ const (
 	SIGNATUREFORMATTINGOPERATION_EMBED_SIGNATURE_VALUE SignatureFormattingOperation = "embedSignatureValue"
 	SIGNATUREFORMATTINGOPERATION_COMPUTE_SIGNATURE_TIMESTAMP_IMPRINT SignatureFormattingOperation = "computeSignatureTimestampImprint"
 	SIGNATUREFORMATTINGOPERATION_EMBED_SIGNATURE_TIMESTAMP SignatureFormattingOperation = "embedSignatureTimestamp"
-	SIGNATUREFORMATTINGOPERATION_COMPUTE_ARCHIVE_TIMESTAMP_IMPRINT SignatureFormattingOperation = "computeArchiveTimestampImprint"
-	SIGNATUREFORMATTINGOPERATION_EMBED_ARCHIVE_TIMESTAMP SignatureFormattingOperation = "embedArchiveTimestamp"
-	SIGNATUREFORMATTINGOPERATION_EXTEND_TO_LEVEL SignatureFormattingOperation = "extendToLevel"
 )
 
 // All allowed values of SignatureFormattingOperation enum
@@ -36,9 +33,6 @@ var AllowedSignatureFormattingOperationEnumValues = []SignatureFormattingOperati
 	"embedSignatureValue",
 	"computeSignatureTimestampImprint",
 	"embedSignatureTimestamp",
-	"computeArchiveTimestampImprint",
-	"embedArchiveTimestamp",
-	"extendToLevel",
 }
 
 func (v *SignatureFormattingOperation) UnmarshalJSON(src []byte) error {

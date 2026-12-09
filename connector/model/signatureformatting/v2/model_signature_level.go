@@ -16,23 +16,19 @@ import (
 	"fmt"
 )
 
-// SignatureLevel Level a signature has reached, ordered from SIGNED up to ARCHIVAL with each level containing the one before it
+// SignatureLevel Signature level, ordered from SIGNED up to TIMESTAMPED with each level containing the one before it
 type SignatureLevel string
 
 // List of SignatureLevel
 const (
 	SIGNATURELEVEL_SIGNED SignatureLevel = "signed"
 	SIGNATURELEVEL_TIMESTAMPED SignatureLevel = "timestamped"
-	SIGNATURELEVEL_LONG_TERM SignatureLevel = "long_term"
-	SIGNATURELEVEL_ARCHIVAL SignatureLevel = "archival"
 )
 
 // All allowed values of SignatureLevel enum
 var AllowedSignatureLevelEnumValues = []SignatureLevel{
 	"signed",
 	"timestamped",
-	"long_term",
-	"archival",
 }
 
 func (v *SignatureLevel) UnmarshalJSON(src []byte) error {

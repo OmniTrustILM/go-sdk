@@ -4775,7 +4775,6 @@
           "OPERATION_NOT_TRACKED",
           "ATTRIBUTE_DEFINITION_NOT_FOUND",
           "DOCUMENT_MALFORMED",
-          "DOCUMENT_TOO_LARGE",
           "SIGNATURE_NOT_FOUND",
           "PARAMETER_UNSUPPORTED",
           "CONTEXT_MISMATCH",
@@ -6488,11 +6487,7 @@
           "cryptography",
           "notification",
           "secret",
-          "signatureFormatting",
-          "cadesFormatting",
-          "jadesFormatting",
-          "padesFormatting",
-          "xadesFormatting"
+          "signatureFormatting"
         ]
       },
       "PaginationRequestDto": {
@@ -6702,9 +6697,6 @@
           "secretVersioning",
           "secretRotation",
           "contentSigning",
-          "levelTimestamped",
-          "levelLongTerm",
-          "levelArchival",
           "timestamping",
           "certificateRegistration",
           "certificateStatusPolling",

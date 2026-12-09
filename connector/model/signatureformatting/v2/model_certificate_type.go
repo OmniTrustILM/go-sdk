@@ -23,14 +23,12 @@ type CertificateType string
 const (
 	CERTIFICATETYPE_X_509 CertificateType = "X.509"
 	CERTIFICATETYPE_SSH CertificateType = "SSH"
-	CERTIFICATETYPE_CVC CertificateType = "CVC"
 )
 
 // All allowed values of CertificateType enum
 var AllowedCertificateTypeEnumValues = []CertificateType{
 	"X.509",
 	"SSH",
-	"CVC",
 }
 
 func (v *CertificateType) UnmarshalJSON(src []byte) error {
