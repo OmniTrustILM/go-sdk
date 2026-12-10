@@ -5139,7 +5139,7 @@
       },
       "SignatureLevelDeclaration": {
         "type": "object",
-        "description": "Level a family reaches, with the name the family gives it",
+        "description": "Level a family reaches, with any name the family gives it",
         "properties": {
           "level": {
             "$ref": "#/components/schemas/SignatureLevel",
@@ -5147,14 +5147,13 @@
           },
           "name": {
             "type": "string",
-            "description": "Name the family gives the level",
+            "description": "Name the family gives the level, such as `PAdES-B-T`; a connector may leave it out, and Core always fills it in its own API",
             "example": "PAdES-B-T",
             "minLength": 1
           }
         },
         "required": [
-          "level",
-          "name"
+          "level"
         ]
       },
       "ConnectorInfo": {

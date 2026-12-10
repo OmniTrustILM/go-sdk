@@ -28,7 +28,7 @@ var (
 func demoFamily(levels ...mdl.SignatureLevel) Family {
 	f := Family{Code: "demo", Label: "Demo", TransferModes: []mdl.DocumentTransferMode{mdl.DOCUMENTTRANSFERMODE_INLINE}}
 	for _, l := range levels {
-		f.Levels = append(f.Levels, mdl.SignatureLevelDeclaration{Level: l, Name: string(l)})
+		f.Levels = append(f.Levels, mdl.SignatureLevelDeclaration{Level: l, Name: mdl.PtrString(string(l))})
 	}
 	return f
 }
@@ -246,6 +246,26 @@ func TestDeclaration(t *testing.T) {
 	got := decodeBody[mdl.SignatureFormattingDeclaration](t, get(t, c, "declaration"))
 	if len(got.Families) != 1 || got.Families[0].Code != "demo" || len(got.Families[0].Levels) != 1 {
 		t.Fatalf("declaration = %+v", got)
+	}
+}
+
+func TestDeclarationWritesANameOnlyForANamedLevel(t *testing.T) {
+	p := newFull()
+	p.family.Levels[0].Name = nil
+	var got struct {
+		Families []struct {
+			Levels []map[string]any `json:"levels"`
+		} `json:"families"`
+	}
+	if err := json.Unmarshal(get(t, serve(t, p), "declaration").Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	levels := got.Families[0].Levels
+	if name, ok := levels[0]["name"]; ok {
+		t.Errorf("unnamed level carries name %v", name)
+	}
+	if levels[1]["name"] != "timestamped" {
+		t.Errorf("named level = %v, want name timestamped", levels[1])
 	}
 }
 
