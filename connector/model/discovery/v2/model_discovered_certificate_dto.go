@@ -22,8 +22,10 @@ var _ MappedNullable = &DiscoveredCertificateDto{}
 // DiscoveredCertificateDto struct for DiscoveredCertificateDto
 type DiscoveredCertificateDto struct {
 	Resource Resource `json:"resource"`
-	// Base64-encoded certificate data (DER)
+	// Base64-encoded certificate in its type's binary encoding: DER for X.509, TR-03110 for CVC.
 	CertificateData string `json:"certificateData"`
+	// Type of the discovered certificate. An absent type means X.509.
+	CertificateType *CertificateType `json:"certificateType,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -37,6 +39,8 @@ func NewDiscoveredCertificateDto(resource Resource, certificateData string) *Dis
 	this := DiscoveredCertificateDto{}
 	this.Resource = resource
 	this.CertificateData = certificateData
+	var certificateType CertificateType = CERTIFICATETYPE_X_509
+	this.CertificateType = &certificateType
 	return &this
 }
 
@@ -45,6 +49,8 @@ func NewDiscoveredCertificateDto(resource Resource, certificateData string) *Dis
 // but it doesn't guarantee that properties required by API are set
 func NewDiscoveredCertificateDtoWithDefaults() *DiscoveredCertificateDto {
 	this := DiscoveredCertificateDto{}
+	var certificateType CertificateType = CERTIFICATETYPE_X_509
+	this.CertificateType = &certificateType
 	return &this
 }
 
@@ -96,6 +102,38 @@ func (o *DiscoveredCertificateDto) SetCertificateData(v string) {
 	o.CertificateData = v
 }
 
+// GetCertificateType returns the CertificateType field value if set, zero value otherwise.
+func (o *DiscoveredCertificateDto) GetCertificateType() CertificateType {
+	if o == nil || IsNil(o.CertificateType) {
+		var ret CertificateType
+		return ret
+	}
+	return *o.CertificateType
+}
+
+// GetCertificateTypeOk returns a tuple with the CertificateType field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *DiscoveredCertificateDto) GetCertificateTypeOk() (*CertificateType, bool) {
+	if o == nil || IsNil(o.CertificateType) {
+		return nil, false
+	}
+	return o.CertificateType, true
+}
+
+// HasCertificateType returns a boolean if a field has been set.
+func (o *DiscoveredCertificateDto) HasCertificateType() bool {
+	if o != nil && !IsNil(o.CertificateType) {
+		return true
+	}
+
+	return false
+}
+
+// SetCertificateType gets a reference to the given CertificateType and assigns it to the CertificateType field.
+func (o *DiscoveredCertificateDto) SetCertificateType(v CertificateType) {
+	o.CertificateType = &v
+}
+
 func (o DiscoveredCertificateDto) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -108,6 +146,9 @@ func (o DiscoveredCertificateDto) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
 	toSerialize["resource"] = o.Resource
 	toSerialize["certificateData"] = o.CertificateData
+	if !IsNil(o.CertificateType) {
+		toSerialize["certificateType"] = o.CertificateType
+	}
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value
@@ -154,6 +195,7 @@ func (o *DiscoveredCertificateDto) UnmarshalJSON(data []byte) (err error) {
 	if err = json.Unmarshal(data, &additionalProperties); err == nil {
 		delete(additionalProperties, "resource")
 		delete(additionalProperties, "certificateData")
+		delete(additionalProperties, "certificateType")
 		o.AdditionalProperties = additionalProperties
 	}
 

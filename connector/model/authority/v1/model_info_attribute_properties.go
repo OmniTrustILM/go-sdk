@@ -3,7 +3,7 @@ Authority Provider Legacy API
 
 REST API for implementations of custom Legacy Authority Provider
 
-API version: 2.20.0-SNAPSHOT
+API version: 2.21.0-SNAPSHOT
 Contact: ilm@omnitrust.com
 */
 

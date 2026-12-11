@@ -3,7 +3,7 @@ Authority Provider v2 API
 
 REST API for implementations of custom v2 Authority Provider
 
-API version: 2.20.0-SNAPSHOT
+API version: 2.21.0-SNAPSHOT
 Contact: ilm@omnitrust.com
 */
 
@@ -23,12 +23,14 @@ type CertificateType string
 const (
 	CERTIFICATETYPE_X_509 CertificateType = "X.509"
 	CERTIFICATETYPE_SSH CertificateType = "SSH"
+	CERTIFICATETYPE_CVC CertificateType = "CVC"
 )
 
 // All allowed values of CertificateType enum
 var AllowedCertificateTypeEnumValues = []CertificateType{
 	"X.509",
 	"SSH",
+	"CVC",
 }
 
 func (v *CertificateType) UnmarshalJSON(src []byte) error {
