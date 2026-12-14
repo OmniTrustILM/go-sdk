@@ -33,6 +33,14 @@ jobs:
       - name: go test with coverage
         run: go test -race -coverprofile=coverage.out ./...
 
+      # The new code period is "previous version", so the version must change
+      # with each release for new code to start there.
+      - name: Read the latest release
+        id: release
+        run: |
+          version=$(git describe --tags --abbrev=0 --match 'v[0-9]*')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@d209202bc7d53ff1cc128f7f907dac145c9d6ae9 # v8.3.0
         env:
@@ -42,4 +50,5 @@ jobs:
             -Dsonar.host.url=https://sonarcloud.io
             -Dsonar.projectKey=ilm_go-sdk
             -Dsonar.organization=ilm
+            -Dsonar.projectVersion=${{ steps.release.outputs.version }}
             -Dsonar.qualitygate.wait=true
