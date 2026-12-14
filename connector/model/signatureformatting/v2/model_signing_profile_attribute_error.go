@@ -23,8 +23,10 @@ var _ MappedNullable = &SigningProfileAttributeError{}
 type SigningProfileAttributeError struct {
 	// Name of the attribute, as the connector's listing declares it
 	AttributeName string `json:"attributeName"`
-	// Reason the connector cannot use the value, for the operator to read
+	// Reason why the connector refuses the attribute, such as a value it cannot use or a value the profile must set. The platform shows the reason to the caller, so the connector's reason must not contain secrets, personal data, document content or an attribute's value.
 	Reason string `json:"reason"`
+	// Group code or attribute name that lets a signing request supply the missing value once the Signing Profile lists it in `allowedSigningRequestAttributes`
+	FillableBy *string `json:"fillableBy,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -97,6 +99,38 @@ func (o *SigningProfileAttributeError) SetReason(v string) {
 	o.Reason = v
 }
 
+// GetFillableBy returns the FillableBy field value if set, zero value otherwise.
+func (o *SigningProfileAttributeError) GetFillableBy() string {
+	if o == nil || IsNil(o.FillableBy) {
+		var ret string
+		return ret
+	}
+	return *o.FillableBy
+}
+
+// GetFillableByOk returns a tuple with the FillableBy field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *SigningProfileAttributeError) GetFillableByOk() (*string, bool) {
+	if o == nil || IsNil(o.FillableBy) {
+		return nil, false
+	}
+	return o.FillableBy, true
+}
+
+// HasFillableBy returns a boolean if a field has been set.
+func (o *SigningProfileAttributeError) HasFillableBy() bool {
+	if o != nil && !IsNil(o.FillableBy) {
+		return true
+	}
+
+	return false
+}
+
+// SetFillableBy gets a reference to the given string and assigns it to the FillableBy field.
+func (o *SigningProfileAttributeError) SetFillableBy(v string) {
+	o.FillableBy = &v
+}
+
 func (o SigningProfileAttributeError) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -109,6 +143,9 @@ func (o SigningProfileAttributeError) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
 	toSerialize["attributeName"] = o.AttributeName
 	toSerialize["reason"] = o.Reason
+	if !IsNil(o.FillableBy) {
+		toSerialize["fillableBy"] = o.FillableBy
+	}
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value
@@ -155,6 +192,7 @@ func (o *SigningProfileAttributeError) UnmarshalJSON(data []byte) (err error) {
 	if err = json.Unmarshal(data, &additionalProperties); err == nil {
 		delete(additionalProperties, "attributeName")
 		delete(additionalProperties, "reason")
+		delete(additionalProperties, "fillableBy")
 		o.AdditionalProperties = additionalProperties
 	}
 

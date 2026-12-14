@@ -16,7 +16,7 @@ import (
 	"fmt"
 )
 
-// ConnectorInterface the model 'ConnectorInterface'
+// ConnectorInterface Code of a connector interface. A common interface is shared by all connectors. A functional interface provides one connector capability.
 type ConnectorInterface string
 
 // List of ConnectorInterface

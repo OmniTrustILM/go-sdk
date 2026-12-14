@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"testing"
 
 	mdl "github.com/OmniTrustILM/go-sdk/connector/model/signatureformatting/v2"
@@ -65,6 +66,19 @@ func TestComputeDtbsErrors(t *testing.T) {
 				t.Fatalf("error = %v, want 422 %s", err, tc.code)
 			}
 		})
+	}
+}
+
+func TestComputeDtbsNamesTheMissingPrefixInACause(t *testing.T) {
+	_, err := formatter{}.ComputeDtbs(context.Background(), computeRequest([]byte("x")))
+
+	var se *shared.Error
+	if !errors.As(err, &se) {
+		t.Fatalf("error = %v, want a refusal", err)
+	}
+	want := []shared.Cause{{Name: prefixName, Reason: "prefix is required", Rule: "required"}}
+	if causes, _ := se.Properties["causes"].([]shared.Cause); !reflect.DeepEqual(causes, want) {
+		t.Fatalf("causes = %+v, want %+v", causes, want)
 	}
 }
 

@@ -25,7 +25,7 @@ type ValidateSigningProfileRequest struct {
 	Family string `json:"family" validate:"regexp=^[a-z][a-z0-9-]*$"`
 	// Attribute values the operator set on the Signing Profile, each checked against its definition before the platform sends it. The list carries the profile's whole set: validateProfile judges all of it, and an operation with an attribute listing reads only the names its own listing declares. May be an empty list, but must be present.
 	FormattingAttributes []RequestAttribute `json:"formattingAttributes"`
-	// Names of the signing request attribute groups and ungrouped signing request attributes which a signing request may set, as the Signing Profile allows them. A required signing request attribute always has a profile value, which an allowed request may override; an optional value the profile leaves unset can come only from an allowed request. May be an empty set, but must be present.
+	// Names of the permission groups and signing request attributes the Signing Profile allows. A group name from `properties.group` allows a signing request to set every signing request attribute in that group, and an attribute name allows it to set that attribute alone. A required signing request attribute always has a profile value, which an allowed request may override; an optional value the profile leaves unset can come only from an allowed request. May be an empty set, but must be present.
 	AllowedSigningRequestAttributes []string `json:"allowedSigningRequestAttributes"`
 	AdditionalProperties map[string]interface{}
 }

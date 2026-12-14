@@ -513,3 +513,27 @@ func TestWriteProblemNonSharedErrorStillCompliant(t *testing.T) {
 type errPlain string
 
 func (e errPlain) Error() string { return string(e) }
+
+func TestCauseJSONOmitsAnEmptyNameAndFillableBy(t *testing.T) {
+	tests := []struct {
+		name  string
+		cause Cause
+		json  string
+	}{
+		{"nameless", Cause{Reason: "the request is refused"}, `{"reason":"the request is refused"}`},
+		{"named and fillable", Cause{Name: "visibleSignature", Reason: "no font is set", Rule: "required", FillableBy: "visible_signature_font"},
+			`{"name":"visibleSignature","reason":"no font is set","rule":"required","fillableBy":"visible_signature_font"}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			raw, err := json.Marshal(tc.cause)
+			if err != nil || string(raw) != tc.json {
+				t.Fatalf("marshal = %s, %v; want %s", raw, err, tc.json)
+			}
+			var back Cause
+			if err := json.Unmarshal(raw, &back); err != nil || back != tc.cause {
+				t.Fatalf("round trip = %+v, %v; want %+v", back, err, tc.cause)
+			}
+		})
+	}
+}

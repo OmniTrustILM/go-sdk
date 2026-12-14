@@ -44,6 +44,8 @@ type ProblemDetailExtended struct {
 	Retryable bool `json:"retryable"`
 	// Backoff hint, number of seconds after which the client can retry the operation. Aligns with Retry-After header.
 	RetryAfterSeconds *int32 `json:"retryAfterSeconds,omitempty"`
+	// Problems behind the refusal, one cause per refused attribute or failing field. The connector must list them on `ATTRIBUTES_REJECTED`.
+	Causes []ProblemCauseDto `json:"causes,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -413,6 +415,38 @@ func (o *ProblemDetailExtended) SetRetryAfterSeconds(v int32) {
 	o.RetryAfterSeconds = &v
 }
 
+// GetCauses returns the Causes field value if set, zero value otherwise.
+func (o *ProblemDetailExtended) GetCauses() []ProblemCauseDto {
+	if o == nil || IsNil(o.Causes) {
+		var ret []ProblemCauseDto
+		return ret
+	}
+	return o.Causes
+}
+
+// GetCausesOk returns a tuple with the Causes field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *ProblemDetailExtended) GetCausesOk() ([]ProblemCauseDto, bool) {
+	if o == nil || IsNil(o.Causes) {
+		return nil, false
+	}
+	return o.Causes, true
+}
+
+// HasCauses returns a boolean if a field has been set.
+func (o *ProblemDetailExtended) HasCauses() bool {
+	if o != nil && !IsNil(o.Causes) {
+		return true
+	}
+
+	return false
+}
+
+// SetCauses gets a reference to the given []ProblemCauseDto and assigns it to the Causes field.
+func (o *ProblemDetailExtended) SetCauses(v []ProblemCauseDto) {
+	o.Causes = v
+}
+
 func (o ProblemDetailExtended) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -445,6 +479,9 @@ func (o ProblemDetailExtended) ToMap() (map[string]interface{}, error) {
 	toSerialize["retryable"] = o.Retryable
 	if !IsNil(o.RetryAfterSeconds) {
 		toSerialize["retryAfterSeconds"] = o.RetryAfterSeconds
+	}
+	if !IsNil(o.Causes) {
+		toSerialize["causes"] = o.Causes
 	}
 
 	for key, value := range o.AdditionalProperties {
@@ -504,6 +541,7 @@ func (o *ProblemDetailExtended) UnmarshalJSON(data []byte) (err error) {
 		delete(additionalProperties, "correlationId")
 		delete(additionalProperties, "retryable")
 		delete(additionalProperties, "retryAfterSeconds")
+		delete(additionalProperties, "causes")
 		o.AdditionalProperties = additionalProperties
 	}
 

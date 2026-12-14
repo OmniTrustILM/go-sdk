@@ -16,7 +16,7 @@ import (
 	"fmt"
 )
 
-// FeatureFlag the model 'FeatureFlag'
+// FeatureFlag Capability or restriction advertised by a connector on one of its interfaces, beyond the version contract. An enforced flag applies only when the connector lists the flag for that interface; Core checks the flag before invoking a flag-dependent operation. An informational flag only advertises: Core handles its behavior whether the connector lists it or not.
 type FeatureFlag string
 
 // List of FeatureFlag

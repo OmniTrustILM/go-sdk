@@ -8,9 +8,10 @@ func ParameterUnsupported(format string, a ...any) *shared.Error {
 	return shared.Invalid("PARAMETER_UNSUPPORTED", format, a...)
 }
 
-// AttributesRejected is attribute values the connector cannot accept.
-func AttributesRejected(format string, a ...any) *shared.Error {
-	return shared.Invalid("ATTRIBUTES_REJECTED", format, a...)
+// AttributesRejected is a refusal of attribute values the connector cannot
+// accept, with one cause per refused attribute.
+func AttributesRejected(detail string, first shared.Cause, more ...shared.Cause) *shared.Error {
+	return shared.Invalid("ATTRIBUTES_REJECTED", "%s", detail).WithCauses(append([]shared.Cause{first}, more...))
 }
 
 // DocumentMalformed is a document or formatting context the connector cannot read.

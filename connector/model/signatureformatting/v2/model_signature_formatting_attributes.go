@@ -23,7 +23,7 @@ var _ MappedNullable = &SignatureFormattingAttributes{}
 type SignatureFormattingAttributes struct {
 	// Definitions of the attributes the operator alone sets on the Signing Profile
 	SigningProfileAttributes []BaseAttributeDto `json:"signingProfileAttributes"`
-	// Definitions of the data attributes a signing request may override where the Signing Profile allows it; `properties.group` names each attribute's permission group
+	// Definitions of the data attributes a signing request may override when the Signing Profile's `allowedSigningRequestAttributes` names the attribute or its permission group from `properties.group`
 	SigningRequestAttributes []BaseAttributeDto `json:"signingRequestAttributes"`
 	AdditionalProperties map[string]interface{}
 }
