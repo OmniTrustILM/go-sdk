@@ -443,7 +443,10 @@ func (h *Handler) getCaCertificates(w http.ResponseWriter, r *http.Request) {
 
 // Attribute endpoints with no registered sub-provider respond 200 with an
 // empty list — the SDK-wide convention: missing optional attribute providers
-// must not break callers that enumerate them.
+// must not break callers that enumerate them. The request, renew and identify
+// attribute routes are the exception: they are mounted only when their
+// provider is set and otherwise answer 404, which the spec reads as an empty
+// schema.
 
 // GET /v3/authorityProvider/authorities/attributes
 func (h *Handler) listAuthorityAttributes(w http.ResponseWriter, r *http.Request) {
