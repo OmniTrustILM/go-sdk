@@ -38,7 +38,7 @@ jobs:
       - name: Read the latest release
         id: release
         run: |
-          version=$(git describe --tags --abbrev=0 --match 'v[0-9]*')
+          version=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*')
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: SonarQube Scan
