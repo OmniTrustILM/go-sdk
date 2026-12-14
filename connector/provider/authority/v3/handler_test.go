@@ -296,3 +296,141 @@ func TestGetDefinitionNilResultIs500(t *testing.T) {
 		t.Errorf("GetDefinition nil result = %d, want 500", resp.StatusCode)
 	}
 }
+
+// attrStub implements the request, renew and identify attribute providers,
+// recording the decoded request it was handed.
+type attrStub struct {
+	out []mdl.BaseAttributeDto
+	err error
+	got *mdl.CertificateAttributeListRequestDtoV3
+}
+
+func (s *attrStub) record(req *mdl.CertificateAttributeListRequestDtoV3) ([]mdl.BaseAttributeDto, error) {
+	s.got = req
+	return s.out, s.err
+}
+
+func (s *attrStub) RequestAttributes(_ context.Context, req *mdl.CertificateAttributeListRequestDtoV3) ([]mdl.BaseAttributeDto, error) {
+	return s.record(req)
+}
+
+func (s *attrStub) RenewAttributes(_ context.Context, req *mdl.CertificateAttributeListRequestDtoV3) ([]mdl.BaseAttributeDto, error) {
+	return s.record(req)
+}
+
+func (s *attrStub) IdentifyAttributes(_ context.Context, req *mdl.CertificateAttributeListRequestDtoV3) ([]mdl.BaseAttributeDto, error) {
+	return s.record(req)
+}
+
+// optionalAttributeRoutes lists the optional attribute routes with the option
+// that mounts each one.
+var optionalAttributeRoutes = []struct {
+	name   string
+	path   string
+	option func(*attrStub) authority.Option
+	nilOpt authority.Option
+}{
+	{"request", "/v3/authorityProvider/certificates/request/attributes",
+		func(s *attrStub) authority.Option { return authority.WithRequestAttributes(s) },
+		authority.WithRequestAttributes(nil)},
+	{"renew", "/v3/authorityProvider/certificates/renew/attributes",
+		func(s *attrStub) authority.Option { return authority.WithRenewAttributes(s) },
+		authority.WithRenewAttributes(nil)},
+	{"identify", "/v3/authorityProvider/certificates/identify/attributes",
+		func(s *attrStub) authority.Option { return authority.WithIdentifyAttributes(s) },
+		authority.WithIdentifyAttributes(nil)},
+}
+
+const attrListBody = `{"authorityAttributes":[],"raProfileAttributes":[{"uuid":"ra-uuid","name":"ra-name","contentType":"string","version":"v3","content":[]}]}`
+
+func postAttrs(t *testing.T, srv *httptest.Server, path string) (int, []byte) {
+	t.Helper()
+	resp, err := http.Post(srv.URL+path, "application/json", strings.NewReader(attrListBody))
+	if err != nil {
+		t.Fatalf("POST %s: %v", path, err)
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, raw
+}
+
+func TestOptionalAttributeRoutesServedWhenProviderSet(t *testing.T) {
+	for _, tc := range optionalAttributeRoutes {
+		t.Run(tc.name, func(t *testing.T) {
+			stub := &attrStub{out: []mdl.BaseAttributeDto{dataDef("a1")}}
+			srv := renewalInfoServer(t, tc.option(stub))
+			code, raw := postAttrs(t, srv, tc.path)
+			if code != http.StatusOK {
+				t.Fatalf("status = %d, want 200: %s", code, raw)
+			}
+			var got []map[string]any
+			if err := json.Unmarshal(raw, &got); err != nil {
+				t.Fatalf("decode body: %v", err)
+			}
+			if len(got) != 1 || got[0]["uuid"] != "a1" {
+				t.Fatalf("body = %s, want the provider's single attribute a1", raw)
+			}
+			if stub.got == nil || len(stub.got.RaProfileAttributes) != 1 ||
+				stub.got.RaProfileAttributes[0].RequestAttributeV3 == nil ||
+				stub.got.RaProfileAttributes[0].RequestAttributeV3.Uuid != "ra-uuid" {
+				t.Fatalf("provider got %+v, want the decoded request", stub.got)
+			}
+		})
+	}
+}
+
+func TestOptionalAttributeRoutesNotMountedWithoutProvider(t *testing.T) {
+	srv := renewalInfoServer(t)
+	for _, tc := range optionalAttributeRoutes {
+		t.Run(tc.name, func(t *testing.T) {
+			if code, _ := postAttrs(t, srv, tc.path); code != http.StatusNotFound {
+				t.Fatalf("status = %d, want 404 without a provider", code)
+			}
+		})
+	}
+}
+
+func TestOptionalAttributeRoutesProviderErrorRendered(t *testing.T) {
+	for _, tc := range optionalAttributeRoutes {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := renewalInfoServer(t, tc.option(&attrStub{err: authority.ErrInvalidRequest}))
+			code, raw := postAttrs(t, srv, tc.path)
+			if code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400: %s", code, raw)
+			}
+			if !strings.Contains(string(raw), "INVALID_REQUEST") {
+				t.Fatalf("body = %s, want the INVALID_REQUEST problem", raw)
+			}
+		})
+	}
+}
+
+func TestOptionalAttributeOptionsRejectNil(t *testing.T) {
+	for _, tc := range optionalAttributeRoutes {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := authority.NewHandler(stubProvider{}, tc.nilOpt); err == nil {
+				t.Fatal("NewHandler accepted a nil attribute provider")
+			}
+		})
+	}
+}
+
+func TestOptionalAttributeRoutesMalformedBodyRejected(t *testing.T) {
+	for _, tc := range optionalAttributeRoutes {
+		t.Run(tc.name, func(t *testing.T) {
+			stub := &attrStub{}
+			srv := renewalInfoServer(t, tc.option(stub))
+			resp, err := http.Post(srv.URL+tc.path, "application/json", strings.NewReader("{not json"))
+			if err != nil {
+				t.Fatalf("POST %s: %v", tc.path, err)
+			}
+			defer resp.Body.Close()
+			if resp.StatusCode != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400", resp.StatusCode)
+			}
+			if stub.got != nil {
+				t.Fatal("provider was called for a malformed body")
+			}
+		})
+	}
+}
