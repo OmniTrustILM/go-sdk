@@ -31,6 +31,9 @@ const (
 	eventListAuthorityAttrs = "list_authority_attributes"
 	eventListRAProfileAttrs = "list_ra_profile_attributes"
 	eventListIssueAttrs     = "list_issue_attributes"
+	eventListRequestAttrs   = "list_request_attributes"
+	eventListRenewAttrs     = "list_renew_attributes"
+	eventListIdentifyAttrs  = "list_identify_attributes"
 	eventListRevokeAttrs    = "list_revoke_attributes"
 	eventListRegisterAttrs  = "list_register_attributes"
 	eventListDefinitions    = "list_definitions"
@@ -502,6 +505,42 @@ func (h *Handler) listIssueAttributes(w http.ResponseWriter, r *http.Request) {
 	}
 	if writeErr := shared.WriteJSON(w, http.StatusOK, shared.EnsureSlice(out)); writeErr != nil {
 		h.LoggerFor(r).Error("write listIssueAttributes response", "err", writeErr)
+	}
+}
+
+// POST /v3/authorityProvider/certificates/request/attributes
+func (h *Handler) listRequestAttributes(w http.ResponseWriter, r *http.Request) {
+	h.serveAttributeList(w, r, eventListRequestAttrs, h.requestAttrs.RequestAttributes)
+}
+
+// POST /v3/authorityProvider/certificates/renew/attributes
+func (h *Handler) listRenewAttributes(w http.ResponseWriter, r *http.Request) {
+	h.serveAttributeList(w, r, eventListRenewAttrs, h.renewAttrs.RenewAttributes)
+}
+
+// POST /v3/authorityProvider/certificates/identify/attributes
+func (h *Handler) listIdentifyAttributes(w http.ResponseWriter, r *http.Request) {
+	h.serveAttributeList(w, r, eventListIdentifyAttrs, h.identifyAttrs.IdentifyAttributes)
+}
+
+// serveAttributeList decodes an attribute list request, asks the provider for
+// the schema and writes it as a JSON array.
+func (h *Handler) serveAttributeList(w http.ResponseWriter, r *http.Request, event string,
+	list func(context.Context, *mdl.CertificateAttributeListRequestDtoV3) ([]mdl.BaseAttributeDto, error)) {
+	var in mdl.CertificateAttributeListRequestDtoV3
+	if err := shared.DecodeJSON(w, r, &in, h.MaxBytes, h.Strict); err != nil {
+		shared.EmitEvent(r.Context(), event, err)
+		shared.RenderError(w, r, err)
+		return
+	}
+	out, err := list(r.Context(), &in)
+	shared.EmitEvent(r.Context(), event, err)
+	if err != nil {
+		shared.RenderError(w, r, err)
+		return
+	}
+	if writeErr := shared.WriteJSON(w, http.StatusOK, shared.EnsureSlice(out)); writeErr != nil {
+		h.LoggerFor(r).Error("write attribute list response", "event", event, "err", writeErr)
 	}
 }
 

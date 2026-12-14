@@ -30,6 +30,9 @@ type Handler struct {
 	authorityAttrs AuthorityAttributeProvider
 	raProfileAttrs RAProfileAttributeProvider
 	issueAttrs     IssueAttributeProvider
+	requestAttrs   RequestAttributeProvider
+	renewAttrs     RenewAttributeProvider
+	identifyAttrs  IdentifyAttributeProvider
 	revokeAttrs    RevokeAttributeProvider
 	registerAttrs  RegisterAttributeProvider
 	attributeDefs  AttributeDefinitionsProvider
@@ -77,6 +80,17 @@ func (h *Handler) Mount(r shared.Router) {
 	r.Handle(http.MethodPost, base+"/certificates/issue/cancel", h.cancelIssue)
 	r.Handle(http.MethodPost, base+"/certificates/issue/attributes", h.listIssueAttributes)
 	r.Handle(http.MethodPost, base+"/certificates/renew", h.renew)
+
+	// Certificate management: optional operation attribute schemas.
+	if h.requestAttrs != nil {
+		r.Handle(http.MethodPost, base+"/certificates/request/attributes", h.listRequestAttributes)
+	}
+	if h.renewAttrs != nil {
+		r.Handle(http.MethodPost, base+"/certificates/renew/attributes", h.listRenewAttributes)
+	}
+	if h.identifyAttrs != nil {
+		r.Handle(http.MethodPost, base+"/certificates/identify/attributes", h.listIdentifyAttributes)
+	}
 
 	// Certificate management: register family.
 	r.Handle(http.MethodPost, base+"/certificates/register", h.register)

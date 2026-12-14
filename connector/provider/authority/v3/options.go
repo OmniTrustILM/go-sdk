@@ -64,6 +64,45 @@ func WithIssueAttributes(p IssueAttributeProvider) Option {
 	}
 }
 
+// WithRequestAttributes registers the provider backing
+// POST /v3/authorityProvider/certificates/request/attributes. The route is
+// mounted only when this option is set.
+func WithRequestAttributes(p RequestAttributeProvider) Option {
+	return func(h *Handler) error {
+		if p == nil {
+			return errors.New("request attribute provider must not be nil")
+		}
+		h.requestAttrs = p
+		return nil
+	}
+}
+
+// WithRenewAttributes registers the provider backing
+// POST /v3/authorityProvider/certificates/renew/attributes. The route is
+// mounted only when this option is set.
+func WithRenewAttributes(p RenewAttributeProvider) Option {
+	return func(h *Handler) error {
+		if p == nil {
+			return errors.New("renew attribute provider must not be nil")
+		}
+		h.renewAttrs = p
+		return nil
+	}
+}
+
+// WithIdentifyAttributes registers the provider backing
+// POST /v3/authorityProvider/certificates/identify/attributes. The route is
+// mounted only when this option is set.
+func WithIdentifyAttributes(p IdentifyAttributeProvider) Option {
+	return func(h *Handler) error {
+		if p == nil {
+			return errors.New("identify attribute provider must not be nil")
+		}
+		h.identifyAttrs = p
+		return nil
+	}
+}
+
 // WithRevokeAttributes registers the provider backing
 // POST /v3/authorityProvider/certificates/revoke/attributes.
 func WithRevokeAttributes(p RevokeAttributeProvider) Option {

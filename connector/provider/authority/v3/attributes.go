@@ -31,12 +31,39 @@ type RAProfileAttributeProvider interface {
 	RAProfileAttributes(ctx context.Context, authorityAttrs []mdl.RequestAttribute) ([]mdl.BaseAttributeDto, error)
 }
 
-// IssueAttributeProvider serves the issue-operation attribute schema (shared
-// by issue and renew):
+// IssueAttributeProvider serves the issue-operation attribute schema. Renew
+// has its own route, served only when a RenewAttributeProvider is set:
 //
 //	POST /v3/authorityProvider/certificates/issue/attributes
 type IssueAttributeProvider interface {
 	IssueAttributes(ctx context.Context, req *mdl.CertificateAttributeListRequestDtoV3) ([]mdl.BaseAttributeDto, error)
+}
+
+// RequestAttributeProvider serves the request-operation attribute schema. The
+// route is mounted only when a provider is set; otherwise the platform reads
+// the 404 as an empty schema:
+//
+//	POST /v3/authorityProvider/certificates/request/attributes
+type RequestAttributeProvider interface {
+	RequestAttributes(ctx context.Context, req *mdl.CertificateAttributeListRequestDtoV3) ([]mdl.BaseAttributeDto, error)
+}
+
+// RenewAttributeProvider serves the renew-operation attribute schema. The
+// route is mounted only when a provider is set; otherwise the platform reads
+// the 404 as an empty schema:
+//
+//	POST /v3/authorityProvider/certificates/renew/attributes
+type RenewAttributeProvider interface {
+	RenewAttributes(ctx context.Context, req *mdl.CertificateAttributeListRequestDtoV3) ([]mdl.BaseAttributeDto, error)
+}
+
+// IdentifyAttributeProvider serves the identify-operation attribute schema.
+// The route is mounted only when a provider is set; otherwise the platform
+// reads the 404 as an empty schema:
+//
+//	POST /v3/authorityProvider/certificates/identify/attributes
+type IdentifyAttributeProvider interface {
+	IdentifyAttributes(ctx context.Context, req *mdl.CertificateAttributeListRequestDtoV3) ([]mdl.BaseAttributeDto, error)
 }
 
 // RevokeAttributeProvider serves the revoke-operation attribute schema:
