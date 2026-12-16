@@ -14,8 +14,11 @@ type Values map[string][]mdl.BaseAttributeContentDtoV3
 
 // Resolve merges the signing profile attribute values with the request's for
 // one operation, the request winning, and ignores the profile's values of other
-// operations. It refuses every attribute it cannot merge in one
-// ATTRIBUTES_REJECTED refusal, with one cause per attribute.
+// operations. It refuses a signing request attribute the operation does not
+// declare, a name sent twice in one list, an attribute that is not schema v3
+// and a value or content item whose content type differs from its definition,
+// all in one ATTRIBUTES_REJECTED refusal with one cause per attribute, and then
+// returns no values.
 func Resolve(declared Attributes, profile, request []mdl.RequestAttribute) (Values, error) {
 	known, err := index(declared.SigningProfile, declared.SigningRequest)
 	if err != nil {
