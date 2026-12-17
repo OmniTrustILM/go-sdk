@@ -154,20 +154,20 @@
       "description": "Attribute-definition registry and stateless callback surface for NG connectors."
     },
     {
-      "name": "Health check v2",
-      "description": "Connector Health check API. Connector returns own status and in some cases can return status of components on which it depends like database, HSM and so on."
-    },
-    {
-      "name": "Connector Info v2",
-      "description": "Connector Information API. Each connector may have multiple functions represented by its connector interfaces. For each connector interface there is a list of implemented endpoints. These endpoints must be according the specified interface, this is validated by the core. You can also implement helper end points that are used for callbacks and other relevant operations specific to implementation."
-    },
-    {
       "name": "Signature Formatting Provider v2",
       "description": "Configuration of a connector that advertises the signatureFormatting v2 interface with the contentSigning feature flag on /v2/info. The connector serves its signing operations under the Content Signing v2 contract. The declaration route lists the families the connector serves, and every route that takes a family MUST reject any other well-formed family with 422 (errorCode `PARAMETER_UNSUPPORTED`).\n\nEach signature-level operation has an attribute schema per family, read from this contract's /{operation}/attributes route. A schema lists signing profile attributes and signing request attributes. The platform collects those schemas when a Signing Profile is configured and replays the operator's values in formattingAttributes on every call; computeDtbs also receives the signing request's values in signingRequestAttributes. When saving a signing profile, the platform sends the operator's values to validateProfile. The connector judges them there as a whole set.\n\nA Signing Profile holds one flat set of attribute values, not one set per operation. The platform merges the schemas of every operation that profile can reach into a single set, keyed by attribute name. It sends that whole set to every operation. Which operations are reachable depends on the level the profile is configured up to.\n\nTwo consequences bind a connector. First, an operation MUST ignore any name in formattingAttributes that its own schema does not declare, rather than rejecting it: that name belongs to a sibling operation. The platform has already refused, at profile save, any name no reachable operation declares. Second, an attribute declared by more than one operation MUST carry an identical definition in every schema that lists it. The operator configures it once, and both operations receive that one value. For compute/embed twins that is the point rather than a limitation. An imprint computed under one digest algorithm must be embedded expecting the same one, and a single shared attribute makes that true by construction."
     },
     {
       "name": "Content Signing v2",
       "description": "Formatting of content signatures in the families a connector declares. A connector implements this contract when it advertises the signatureFormatting v2 interface with the contentSigning feature on /v2/info. It serves its declaration, attribute schemas and profile validation under /v2/signatureProvider/formatting, and it MUST reject a well-formed family its declaration does not list with 422 (errorCode `PARAMETER_UNSUPPORTED`).\n\nThe ladder operations form two compute/embed pairs. The platform produces what only it has the authority to issue: the signature value, under its key, and the timestamp token, under its timestamping policy. A pair exists for each: the connector hands over one input and gets one artifact back.\n\nThe connector MUST be stateless. It holds nothing between operations. Every request carries everything that operation needs. The platform replays the formattingContext from computeDtbs verbatim and treats it as opaque. The connector MUST NOT run timers or background jobs of its own. Any periodic work is a call the platform makes.\n\nThe operations MUST be deterministic. An identical request MUST produce a bit-identical result across connector replicas. The platform relies on this: it resumes an interrupted signing operation by replaying the operation sequence, rather than by storing what each step returned.\n\nThe connector MUST NOT read its own clock for anything that enters signature content. The platform supplies signingTime, and the connector uses that value."
+    },
+    {
+      "name": "Health check v2",
+      "description": "Connector Health check API. Connector returns own status and in some cases can return status of components on which it depends like database, HSM and so on."
+    },
+    {
+      "name": "Connector Info v2",
+      "description": "Connector Information API. Each connector may have multiple functions represented by its connector interfaces. For each connector interface there is a list of implemented endpoints. These endpoints must be according the specified interface, this is validated by the core. You can also implement helper end points that are used for callbacks and other relevant operations specific to implementation."
     }
   ],
   "paths": {
@@ -177,7 +177,7 @@
           "Signature Formatting Provider v2"
         ],
         "summary": "Validate a Signing Profile",
-        "description": "Returns the connector's judgement of a Signing Profile's attribute values taken as a whole: the problems it finds, each naming one attribute, and the document transfer modes the values allow. The platform calls it before it saves a profile and refuses the save while any error remains. It stores the allowed transfer modes with the profile.\n\n`allowedSigningRequestAttributes` names what a signing request may set, so the connector can tell whether a request may supply an optional value the profile leaves unset. The platform calls it only with a value for every required attribute, signing request attributes included. The connector MUST answer a profile it cannot use with errors in a 200, keeping 422 for a request it cannot process, and every transfer mode it names MUST be among the transfer modes the family declares.",
+        "description": "Returns the connector's judgement of a Signing Profile's attribute values taken as a whole: the problems it finds, each naming one attribute, and the document transfer modes the values allow. The platform calls it before it saves a profile and refuses the save while any error remains. It stores the allowed transfer modes with the profile.\n\n`allowedSigningRequestAttributes` names what a signing request may set, so the connector can tell whether a request may supply an optional value the profile leaves unset. A group name from `properties.group` allows every signing request attribute in that group, and an attribute name allows that attribute alone. The platform calls it only with a value for every required attribute, signing request attributes included. The connector MUST answer a profile it cannot use with errors in a 200, keeping 422 for a request it cannot process, and every transfer mode it names MUST be among the transfer modes the family declares.",
         "operationId": "validateFormattingProfile",
         "requestBody": {
           "content": {
@@ -201,7 +201,7 @@
             }
           },
           "400": {
-            "description": "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON and values outside the published enum values",
+            "description": "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON and enum codes the connector does not recognize",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -297,7 +297,7 @@
             }
           },
           "400": {
-            "description": "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON and values outside the published enum values",
+            "description": "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON and enum codes the connector does not recognize",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -393,7 +393,7 @@
             }
           },
           "400": {
-            "description": "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON, values outside the published enum values, and a detachedContent without a transferMode",
+            "description": "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON, enum codes the connector does not recognize, and a detachedContent without a transferMode",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -403,7 +403,7 @@
             }
           },
           "422": {
-            "description": "- `SIGNATURE_NOT_FOUND` — the document carries no signature to attach the timestamp to.\n- `DOCUMENT_MALFORMED` — the document or token cannot be parsed.\n- `DOCUMENT_SIGNING_FORBIDDEN` — the document's permissions forbid adding the timestamp.\n- `ATTRIBUTES_REJECTED` — a formatting attribute is invalid; the detail names the attributes.\n- `SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED` — the signature cannot hold its timestamp at the placement the profile selects.\n- `CONTEXT_MISMATCH` — the token covers an imprint other than the one this document produces.\n- `PARAMETER_UNSUPPORTED` — the requested family or detachedContent is unsupported by the connector, or the family declares `timestampSignatureAlgorithms` and the token is signed under an algorithm outside them.\n- `VALIDATION_FAILED` — the body is readable but breaks a field rule, such as an absent or malformed family.",
+            "description": "- `SIGNATURE_NOT_FOUND` — the document carries no signature to attach the timestamp to.\n- `DOCUMENT_MALFORMED` — the document or token cannot be parsed.\n- `DOCUMENT_SIGNING_FORBIDDEN` — the document's permissions forbid adding the timestamp.\n- `ATTRIBUTES_REJECTED` — a formatting attribute is invalid; the connector must list each refused attribute in `causes`.\n- `SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED` — the signature cannot hold its timestamp at the placement the profile selects.\n- `CONTEXT_MISMATCH` — the token covers an imprint other than the one this document produces.\n- `PARAMETER_UNSUPPORTED` — the requested family or detachedContent is unsupported by the connector, or the family declares `timestampSignatureAlgorithms` and the token is signed under an algorithm outside them.\n- `VALIDATION_FAILED` — the body is readable but breaks a field rule, such as an absent or malformed family.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -489,7 +489,7 @@
             }
           },
           "400": {
-            "description": "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON, values outside the published enum values, and a detachedContent without a transferMode",
+            "description": "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON, enum codes the connector does not recognize, and a detachedContent without a transferMode",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -499,7 +499,7 @@
             }
           },
           "422": {
-            "description": "- `SIGNATURE_NOT_FOUND` — the document carries no signature to timestamp.\n- `DOCUMENT_MALFORMED` — the document cannot be parsed as the declared format.\n- `DOCUMENT_SIGNING_FORBIDDEN` — the document's permissions forbid adding the timestamp.\n- `ATTRIBUTES_REJECTED` — a formatting attribute is invalid; the detail names the attributes.\n- `SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED` — the signature cannot hold its timestamp at the placement the profile selects.\n- `PARAMETER_UNSUPPORTED` — the requested family or detachedContent is unsupported by the connector.\n- `VALIDATION_FAILED` — the body is readable but breaks a field rule, such as an absent or malformed family.",
+            "description": "- `SIGNATURE_NOT_FOUND` — the document carries no signature to timestamp.\n- `DOCUMENT_MALFORMED` — the document cannot be parsed as the declared format.\n- `DOCUMENT_SIGNING_FORBIDDEN` — the document's permissions forbid adding the timestamp.\n- `ATTRIBUTES_REJECTED` — a formatting attribute is invalid; the connector must list each refused attribute in `causes`.\n- `SIGNATURE_TIMESTAMP_PLACEMENT_REJECTED` — the signature cannot hold its timestamp at the placement the profile selects.\n- `PARAMETER_UNSUPPORTED` — the requested family or detachedContent is unsupported by the connector.\n- `VALIDATION_FAILED` — the body is readable but breaks a field rule, such as an absent or malformed family.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -585,7 +585,7 @@
             }
           },
           "400": {
-            "description": "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON, values outside the published enum values, and a document transfer without a transferMode. An entitlement refusal is the 422 below instead.",
+            "description": "Request body cannot be read (errorCode `BAD_REQUEST`), including malformed JSON, enum codes the connector does not recognize, and a document transfer without a transferMode. An entitlement refusal is the 422 below instead.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -595,7 +595,7 @@
             }
           },
           "422": {
-            "description": "- `ATTRIBUTES_REJECTED` — a signing request attribute is undeclared or invalid, or the signing request attributes merged over the profile values are incomplete or contradictory; the detail names the attributes.\n- `DOCUMENT_MALFORMED` — the document cannot be parsed as the declared format.\n- `DOCUMENT_SIGNING_FORBIDDEN` — the document forbids the requested signature, such as a certification of a document already signed.\n- `PARAMETER_UNSUPPORTED` — the requested family, the signatureAlgorithm, the targetLevel, the document's transfer mode or the requested visible signature is unsupported by the connector.\n- `SIGNATURE_PLACEMENT_REJECTED` — the document cannot hold the visible signature at the requested place.\n- `VALIDATION_FAILED` — the body is readable but breaks a field rule, such as an absent or malformed family, an absent document, or a digest transfer missing its algorithm.",
+            "description": "- `ATTRIBUTES_REJECTED` — a signing request attribute is undeclared or invalid, or the signing request attributes merged over the profile values are incomplete or contradictory; the connector must list each refused attribute in `causes`, with `fillableBy` when a signing request may supply a missing value.\n- `DOCUMENT_MALFORMED` — the document cannot be parsed as the declared format.\n- `DOCUMENT_SIGNING_FORBIDDEN` — the document forbids the requested signature, such as a certification of a document already signed.\n- `PARAMETER_UNSUPPORTED` — the requested family, the signatureAlgorithm, the targetLevel, the document's transfer mode or the requested visible signature is unsupported by the connector.\n- `SIGNATURE_PLACEMENT_REJECTED` — the document cannot hold the visible signature at the requested place.\n- `VALIDATION_FAILED` — the body is readable but breaks a field rule, such as an absent or malformed family, an absent document, or a digest transfer missing its algorithm.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -743,7 +743,7 @@
           "Signature Formatting Provider v2"
         ],
         "summary": "List the attributes configuring an operation",
-        "description": "Returns the attribute definitions configuring how this connector performs the named operation for the given family, split into signing profile attributes and signing request attributes. The operator alone sets a signing profile attribute on the Signing Profile; a signing request may override a signing request attribute's profile value where the profile allows it. Only computeDtbs lists signing request attributes; every other operation returns an empty `signingRequestAttributes`. A signing request attribute's `properties.group` names its permission group: a Signing Profile allows a group as a whole, or an ungrouped signing request attribute on its own. Every signing request attribute must be a data attribute whose name appears only in `signingRequestAttributes` across the operations a Signing Profile reaches, no group may share a signing request attribute's name, and no attribute's `properties.group` may start with `__` (the platform reserves this prefix for its own attribute groups). The platform refuses a listing that breaks one of these rules. Families may share an attribute only when it has exactly the same meaning in each family. The platform collects these definitions when a Signing Profile is configured and replays the operator's values in `formattingAttributes` on every call to that operation.",
+        "description": "Returns the attribute definitions configuring how this connector performs the named operation for the given family, split into signing profile attributes and signing request attributes. The operator alone sets a signing profile attribute on the Signing Profile; a signing request may override a signing request attribute's profile value where the profile allows it. Only computeDtbs lists signing request attributes; every other operation returns an empty `signingRequestAttributes`. A signing request attribute may name its permission group in the optional `properties.group`: a Signing Profile allows a group as a whole by the group's name, or any signing request attribute on its own by the attribute's name. Every signing request attribute must be a data attribute whose name appears only in `signingRequestAttributes` across the operations a Signing Profile reaches, no group may share a signing request attribute's name, and no attribute's `properties.group` may start with `__` (the platform reserves this prefix for its own attribute groups). The platform refuses a listing that breaks one of these rules. Families may share an attribute only when it has exactly the same meaning in each family. The platform collects these definitions when a Signing Profile is configured and replays the operator's values in `formattingAttributes` on every call to that operation.",
         "operationId": "listFormattingAttributes",
         "parameters": [
           {
@@ -1736,8 +1736,14 @@
         "type": "string",
         "enum": [
           "X.509",
-          "SSH"
-        ]
+          "SSH",
+          "CVC"
+        ],
+        "x-enumDescriptions": {
+          "X.509": "**X.509**",
+          "SSH": "**SSH**",
+          "CVC": "**CVC**. Card verifiable certificate, BSI TR-03110 Part 3"
+        }
       },
       "CodeBlockAttributeContentData": {
         "type": "object",
@@ -2499,7 +2505,11 @@
         "enum": [
           "none",
           "encrypted"
-        ]
+        ],
+        "x-enumDescriptions": {
+          "none": "**No Protection**. Attribute content is in plain text",
+          "encrypted": "**Encrypted**. Attribute content is encrypted by a PBE cipher"
+        }
       },
       "RangeAttributeConstraint": {
         "type": "object",
@@ -3220,7 +3230,7 @@
           },
           "allowedSigningRequestAttributes": {
             "type": "array",
-            "description": "Names of the signing request attribute groups and ungrouped signing request attributes which a signing request may set, as the Signing Profile allows them. A required signing request attribute always has a profile value, which an allowed request may override; an optional value the profile leaves unset can come only from an allowed request. May be an empty set, but must be present.",
+            "description": "Names of the permission groups and signing request attributes the Signing Profile allows. A group name from `properties.group` allows a signing request to set every signing request attribute in that group, and an attribute name allows it to set that attribute alone. A required signing request attribute always has a profile value, which an allowed request may override; an optional value the profile leaves unset can come only from an allowed request. May be an empty set, but must be present.",
             "items": {
               "type": "string",
               "minLength": 1
@@ -3283,6 +3293,36 @@
           "KEY_CERTIFIED",
           "KEY_UNBOUND",
           "PUBLIC_KEY_MISMATCH"
+        ]
+      },
+      "ProblemCauseDto": {
+        "type": "object",
+        "description": "One problem behind a refusal, such as a refused attribute or a field that fails validation. Later versions may add members, so a client must ignore members it does not know.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the attribute the problem concerns, or the path of the field that fails validation; absent when the problem concerns the request as a whole or when the platform knows only the attribute's label",
+            "example": "visibleSignature"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the problem, for the caller to read. A connector's reason must not contain secrets, personal data, document content or an attribute's value.",
+            "example": "No placement mode is set: a field, coordinates or an anchor.",
+            "minLength": 1
+          },
+          "rule": {
+            "type": "string",
+            "description": "Short code of the rule the value breaks",
+            "example": "required"
+          },
+          "fillableBy": {
+            "type": "string",
+            "description": "Group code or attribute name that lets a signing request supply the missing value once the Signing Profile lists it in `allowedSigningRequestAttributes`",
+            "example": "visible_signature_placement"
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "ProblemDetailExtended": {
@@ -3360,6 +3400,13 @@
             "type": "integer",
             "format": "int32",
             "description": "Backoff hint, number of seconds after which the client can retry the operation. Aligns with Retry-After header."
+          },
+          "causes": {
+            "type": "array",
+            "description": "Problems behind the refusal, one cause per refused attribute or failing field. The connector must list them on `ATTRIBUTES_REJECTED`.",
+            "items": {
+              "$ref": "#/components/schemas/ProblemCauseDto"
+            }
           }
         },
         "required": [
@@ -3375,7 +3422,11 @@
         "enum": [
           "inline",
           "digestOnly"
-        ]
+        ],
+        "x-enumDescriptions": {
+          "inline": "**Inline**. The document travels inline",
+          "digestOnly": "**Digest only**. Only the document's digest travels, so the document never enters the platform"
+        }
       },
       "SigningProfileAttributeError": {
         "type": "object",
@@ -3389,9 +3440,14 @@
           },
           "reason": {
             "type": "string",
-            "description": "Reason the connector cannot use the value, for the operator to read",
+            "description": "Reason why the connector refuses the attribute, such as a value it cannot use or a value the profile must set. The platform shows the reason to the caller, so the connector's reason must not contain secrets, personal data, document content or an attribute's value.",
             "example": "The font file cannot be parsed",
             "minLength": 1
+          },
+          "fillableBy": {
+            "type": "string",
+            "description": "Group code or attribute name that lets a signing request supply the missing value once the Signing Profile lists it in `allowedSigningRequestAttributes`",
+            "example": "visible_signature_placement"
           }
         },
         "required": [
@@ -3422,241 +3478,6 @@
         "required": [
           "errors",
           "transferModes"
-        ]
-      },
-      "DigestAlgorithm": {
-        "type": "string",
-        "enum": [
-          "MD5",
-          "SHA-1",
-          "SHA-224",
-          "SHA-256",
-          "SHA-384",
-          "SHA-512",
-          "SHA3-256",
-          "SHA3-384",
-          "SHA3-512"
-        ]
-      },
-      "DigestOnlyDocumentTransfer": {
-        "type": "object",
-        "description": "Document transport carrying only the document's digest",
-        "properties": {
-          "documentDigest": {
-            "type": "string",
-            "format": "byte",
-            "description": "Digest of the document, where the document itself never enters the platform. Base64-encoded in JSON."
-          },
-          "digestAlgorithm": {
-            "$ref": "#/components/schemas/DigestAlgorithm",
-            "description": "Algorithm that produced documentDigest. The enum spans every algorithm the platform knows, including collision-broken ones."
-          },
-          "transferMode": {
-            "$ref": "#/components/schemas/DocumentTransferMode",
-            "description": "Transport this document uses, and the discriminator selecting the fields that accompany it"
-          }
-        },
-        "required": [
-          "digestAlgorithm",
-          "documentDigest",
-          "transferMode"
-        ]
-      },
-      "DocumentTransfer": {
-        "type": "object",
-        "description": "Document transport for a formatting operation. The required transferMode property is the discriminator selecting the transport: the document inline, or only its digest for a signature family that can sign from one.",
-        "discriminator": {
-          "propertyName": "transferMode",
-          "mapping": {
-            "inline": "#/components/schemas/InlineDocumentTransfer",
-            "digestOnly": "#/components/schemas/DigestOnlyDocumentTransfer"
-          }
-        },
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/InlineDocumentTransfer"
-          },
-          {
-            "$ref": "#/components/schemas/DigestOnlyDocumentTransfer"
-          }
-        ],
-        "required": [
-          "transferMode"
-        ]
-      },
-      "InlineDocumentTransfer": {
-        "type": "object",
-        "description": "Document transport carrying the document itself",
-        "properties": {
-          "document": {
-            "type": "string",
-            "format": "byte",
-            "description": "The document itself. Base64-encoded in JSON."
-          },
-          "transferMode": {
-            "$ref": "#/components/schemas/DocumentTransferMode",
-            "description": "Transport this document uses, and the discriminator selecting the fields that accompany it"
-          }
-        },
-        "required": [
-          "document",
-          "transferMode"
-        ]
-      },
-      "MetadataAttributeProperties": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string",
-            "description": "Friendly name of the the Attribute",
-            "examples": [
-              "Attribute Name"
-            ]
-          },
-          "visible": {
-            "type": "boolean",
-            "default": true,
-            "description": "Boolean determining if the Attribute is visible and can be displayed, otherwise it should be hidden to the user."
-          },
-          "group": {
-            "type": "string",
-            "description": "Group of the Attribute, used for the logical grouping of the Attribute",
-            "examples": [
-              "requiredAttributes"
-            ]
-          },
-          "global": {
-            "type": "boolean",
-            "default": false,
-            "description": "Boolean determining if the Metadata is a global metadata."
-          },
-          "overwrite": {
-            "type": "boolean",
-            "default": false,
-            "description": "Boolean determining if the new metadata content should overwrite (replace) existing content instead of appending."
-          },
-          "protectionLevel": {
-            "$ref": "#/components/schemas/ProtectionLevel",
-            "default": "none",
-            "description": "Protection level of the attribute content"
-          }
-        },
-        "required": [
-          "label",
-          "visible"
-        ]
-      },
-      "MetadataAttributeV2": {
-        "type": "object",
-        "description": "Info attribute contains content that is for metadata. Its content can not be edited and is not send in requests to store.",
-        "properties": {
-          "uuid": {
-            "type": "string",
-            "description": "UUID of the Attribute for unique identification",
-            "example": "b11c9be1-b619-4ef5-be1b-a1cd9ef265b7"
-          },
-          "name": {
-            "type": "string",
-            "description": "Name of the Attribute that is used for identification",
-            "examples": [
-              "Attribute"
-            ]
-          },
-          "description": {
-            "type": "string",
-            "description": "Optional description of the Attribute, should contain helper text on what is expected"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Version of the attribute"
-          },
-          "type": {
-            "$ref": "#/components/schemas/AttributeType",
-            "description": "Type of the Attribute"
-          },
-          "content": {
-            "type": "array",
-            "description": "Content of the Attribute",
-            "items": {
-              "$ref": "#/components/schemas/BaseAttributeContentDtoV2"
-            }
-          },
-          "contentType": {
-            "$ref": "#/components/schemas/AttributeContentType",
-            "description": "Type of the Content"
-          },
-          "properties": {
-            "$ref": "#/components/schemas/MetadataAttributeProperties",
-            "description": "Properties of the Attributes"
-          }
-        },
-        "required": [
-          "contentType",
-          "name",
-          "properties",
-          "type",
-          "uuid",
-          "version"
-        ]
-      },
-      "MetadataAttributeV3": {
-        "type": "object",
-        "description": "Info attribute contains content that is for metadata. Its content can not be edited and is not send in requests to store.",
-        "properties": {
-          "uuid": {
-            "type": "string",
-            "description": "UUID of the Attribute for unique identification",
-            "example": "b11c9be1-b619-4ef5-be1b-a1cd9ef265b7"
-          },
-          "name": {
-            "type": "string",
-            "description": "Name of the Attribute that is used for identification",
-            "examples": [
-              "Attribute"
-            ]
-          },
-          "description": {
-            "type": "string",
-            "description": "Optional description of the Attribute, should contain helper text on what is expected"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Version of the attribute"
-          },
-          "type": {
-            "$ref": "#/components/schemas/AttributeType",
-            "description": "Type of the Attribute"
-          },
-          "content": {
-            "type": "array",
-            "description": "Content of the Attribute",
-            "items": {
-              "$ref": "#/components/schemas/BaseAttributeContentDtoV3"
-            }
-          },
-          "contentType": {
-            "$ref": "#/components/schemas/AttributeContentType",
-            "description": "Type of the Content"
-          },
-          "properties": {
-            "$ref": "#/components/schemas/MetadataAttributeProperties",
-            "description": "Properties of the Attributes"
-          },
-          "schemaVersion": {
-            "$ref": "#/components/schemas/AttributeVersion",
-            "description": "Schema version of the Attribute"
-          }
-        },
-        "required": [
-          "contentType",
-          "name",
-          "properties",
-          "schemaVersion",
-          "type",
-          "uuid",
-          "version"
         ]
       },
       "EmbedSignatureValueRequest": {
@@ -3724,7 +3545,30 @@
           "SLH-DSA-SHA2-192F",
           "SLH-DSA-SHA2-256S",
           "SLH-DSA-SHA2-256F"
-        ]
+        ],
+        "x-enumDescriptions": {
+          "SHA256withRSA": "**RSASSA-PKCS_v1.5 using SHA256**. RSA signature with SHA-256 digest",
+          "SHA384withRSA": "**RSASSA-PKCS_v1.5 using SHA384**. RSA signature with SHA-384 digest",
+          "SHA512withRSA": "**RSASSA-PKCS_v1.5 using SHA512**. RSA signature with SHA-512 digest",
+          "SHA256withRSAandMGF1": "**RSASSA-PSS using SHA256**. RSA-PSS signature with SHA-256 digest",
+          "SHA384withRSAandMGF1": "**RSASSA-PSS using SHA384**. RSA-PSS signature with SHA-384 digest",
+          "SHA512withRSAandMGF1": "**RSASSA-PSS using SHA512**. RSA-PSS signature with SHA-512 digest",
+          "SHA256withECDSA": "**ECDSA using SHA256**. ECDSA signature with SHA-256 digest",
+          "SHA384withECDSA": "**ECDSA using SHA384**. ECDSA signature with SHA-384 digest",
+          "SHA512withECDSA": "**ECDSA using SHA512**. ECDSA signature with SHA-512 digest",
+          "Ed25519": "**Pure EdDSA with Edwards25519**. Edwards-curve DSA with Curve25519",
+          "Ed448": "**Pure EdDSA with Edwards448**. Edwards-curve DSA with Curve448",
+          "FALCON-1024": "**FALCON-1024**. Post-quantum FALCON-1024 lattice-based signature scheme",
+          "ML-DSA-44": "**ML-DSA-44 (Dilithium)**. Post-quantum Module-Lattice-Based digital signature, NIST FIPS 204 level 2",
+          "ML-DSA-65": "**ML-DSA-65 (Dilithium)**. Post-quantum Module-Lattice-Based digital signature, NIST FIPS 204 level 3",
+          "ML-DSA-87": "**ML-DSA-87 (Dilithium)**. Post-quantum Module-Lattice-Based digital signature, NIST FIPS 204 level 5",
+          "SLH-DSA-SHA2-128S": "**SLH-DSA-SHA2-128S (SPHINCS+)**. Post-quantum stateless hash-based signature, NIST FIPS 205 SHA2-128S",
+          "SLH-DSA-SHA2-128F": "**SLH-DSA-SHA2-128F (SPHINCS+)**. Post-quantum stateless hash-based signature, NIST FIPS 205 SHA2-128F",
+          "SLH-DSA-SHA2-192S": "**SLH-DSA-SHA2-192S (SPHINCS+)**. Post-quantum stateless hash-based signature, NIST FIPS 205 SHA2-192S",
+          "SLH-DSA-SHA2-192F": "**SLH-DSA-SHA2-192F (SPHINCS+)**. Post-quantum stateless hash-based signature, NIST FIPS 205 SHA2-192F",
+          "SLH-DSA-SHA2-256S": "**SLH-DSA-SHA2-256S (SPHINCS+)**. Post-quantum stateless hash-based signature, NIST FIPS 205 SHA2-256S",
+          "SLH-DSA-SHA2-256F": "**SLH-DSA-SHA2-256F (SPHINCS+)**. Post-quantum stateless hash-based signature, NIST FIPS 205 SHA2-256F"
+        }
       },
       "SignedDocumentResponse": {
         "type": "object",
@@ -3747,6 +3591,77 @@
         "required": [
           "mediaType",
           "signedDocument"
+        ]
+      },
+      "DigestAlgorithm": {
+        "type": "string",
+        "enum": [
+          "MD5",
+          "SHA-1",
+          "SHA-224",
+          "SHA-256",
+          "SHA-384",
+          "SHA-512",
+          "SHA3-256",
+          "SHA3-384",
+          "SHA3-512"
+        ],
+        "x-enumDescriptions": {
+          "MD5": "**MD5**. Message Digest algorithm",
+          "SHA-1": "**SHA-1**. Secure hash algorithm 1",
+          "SHA-224": "**SHA-224**. Secure hash algorithm 2 with digest length of 224 bits",
+          "SHA-256": "**SHA-256**. Secure hash algorithm 2 with digest length of 256 bits",
+          "SHA-384": "**SHA-384**. Secure hash algorithm 2 with digest length of 384 bits",
+          "SHA-512": "**SHA-512**. Secure hash algorithm 2 with digest length of 512 bits",
+          "SHA3-256": "**SHA3-256**. Secure hash algorithm 3 with digest length of 256 bits",
+          "SHA3-384": "**SHA3-384**. Secure hash algorithm 3 with digest length of 384 bits",
+          "SHA3-512": "**SHA3-512**. Secure hash algorithm 3 with digest length of 512 bits"
+        }
+      },
+      "DigestOnlyDocumentTransfer": {
+        "type": "object",
+        "description": "Document transport carrying only the document's digest",
+        "properties": {
+          "documentDigest": {
+            "type": "string",
+            "format": "byte",
+            "description": "Digest of the document, where the document itself never enters the platform. Base64-encoded in JSON."
+          },
+          "digestAlgorithm": {
+            "$ref": "#/components/schemas/DigestAlgorithm",
+            "description": "Algorithm that produced documentDigest. The enum spans every algorithm the platform knows, including collision-broken ones."
+          },
+          "transferMode": {
+            "$ref": "#/components/schemas/DocumentTransferMode",
+            "description": "Transport this document uses, and the discriminator selecting the fields that accompany it"
+          }
+        },
+        "required": [
+          "digestAlgorithm",
+          "documentDigest",
+          "transferMode"
+        ]
+      },
+      "DocumentTransfer": {
+        "type": "object",
+        "description": "Document transport for a formatting operation. The required transferMode property is the discriminator selecting the transport: the document inline, or only its digest for a signature family that can sign from one.",
+        "discriminator": {
+          "propertyName": "transferMode",
+          "mapping": {
+            "inline": "#/components/schemas/InlineDocumentTransfer",
+            "digestOnly": "#/components/schemas/DigestOnlyDocumentTransfer"
+          }
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/InlineDocumentTransfer"
+          },
+          {
+            "$ref": "#/components/schemas/DigestOnlyDocumentTransfer"
+          }
+        ],
+        "required": [
+          "transferMode"
         ]
       },
       "EmbedTimestampRequest": {
@@ -3786,6 +3701,25 @@
           "formattingAttributes",
           "signedDocument",
           "timestampToken"
+        ]
+      },
+      "InlineDocumentTransfer": {
+        "type": "object",
+        "description": "Document transport carrying the document itself",
+        "properties": {
+          "document": {
+            "type": "string",
+            "format": "byte",
+            "description": "The document itself. Base64-encoded in JSON."
+          },
+          "transferMode": {
+            "$ref": "#/components/schemas/DocumentTransferMode",
+            "description": "Transport this document uses, and the discriminator selecting the fields that accompany it"
+          }
+        },
+        "required": [
+          "document",
+          "transferMode"
         ]
       },
       "SignedDocumentRequest": {
@@ -3908,7 +3842,11 @@
         "enum": [
           "signed",
           "timestamped"
-        ]
+        ],
+        "x-enumDescriptions": {
+          "signed": "**Signed**. A baseline signature",
+          "timestamped": "**Timestamped**. A signature timestamp proves the signature existed at a point in time"
+        }
       },
       "ComputeDtbsResponse": {
         "type": "object",
@@ -3993,6 +3931,7 @@
       },
       "ConnectorInterface": {
         "type": "string",
+        "description": "Code of a connector interface. A common interface is shared by all connectors. A functional interface provides one connector capability.",
         "enum": [
           "info",
           "health",
@@ -4007,7 +3946,22 @@
           "notification",
           "secret",
           "signatureFormatting"
-        ]
+        ],
+        "x-enumDescriptions": {
+          "info": "**Info** (common)",
+          "health": "**Health** (common)",
+          "metrics": "**Metrics** (common)",
+          "attributes": "**Attributes** (common)",
+          "authority": "**Authority** (functional)",
+          "discovery": "**Discovery** (functional)",
+          "entity": "**Entity** (functional)",
+          "compliance": "**Compliance** (functional)",
+          "cryptography": "**Cryptography** (functional)",
+          "keyLifecycle": "**Key Lifecycle** (functional). Key lifecycle hooks for binding and certifying keys under a signature activation module.",
+          "notification": "**Notification** (functional)",
+          "secret": "**Secret** (functional)",
+          "signatureFormatting": "**Signature Formatting** (functional). Formatting of digital signatures."
+        }
       },
       "PaginationRequestDto": {
         "type": "object",
@@ -4909,6 +4863,162 @@
           "fieldType"
         ]
       },
+      "MetadataAttributeProperties": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Friendly name of the the Attribute",
+            "examples": [
+              "Attribute Name"
+            ]
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true,
+            "description": "Boolean determining if the Attribute is visible and can be displayed, otherwise it should be hidden to the user."
+          },
+          "group": {
+            "type": "string",
+            "description": "Group of the Attribute, used for the logical grouping of the Attribute",
+            "examples": [
+              "requiredAttributes"
+            ]
+          },
+          "global": {
+            "type": "boolean",
+            "default": false,
+            "description": "Boolean determining if the Metadata is a global metadata."
+          },
+          "overwrite": {
+            "type": "boolean",
+            "default": false,
+            "description": "Boolean determining if the new metadata content should overwrite (replace) existing content instead of appending."
+          },
+          "protectionLevel": {
+            "$ref": "#/components/schemas/ProtectionLevel",
+            "default": "none",
+            "description": "Protection level of the attribute content"
+          }
+        },
+        "required": [
+          "label",
+          "visible"
+        ]
+      },
+      "MetadataAttributeV2": {
+        "type": "object",
+        "description": "Info attribute contains content that is for metadata. Its content can not be edited and is not send in requests to store.",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "UUID of the Attribute for unique identification",
+            "example": "b11c9be1-b619-4ef5-be1b-a1cd9ef265b7"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the Attribute that is used for identification",
+            "examples": [
+              "Attribute"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional description of the Attribute, should contain helper text on what is expected"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Version of the attribute"
+          },
+          "type": {
+            "$ref": "#/components/schemas/AttributeType",
+            "description": "Type of the Attribute"
+          },
+          "content": {
+            "type": "array",
+            "description": "Content of the Attribute",
+            "items": {
+              "$ref": "#/components/schemas/BaseAttributeContentDtoV2"
+            }
+          },
+          "contentType": {
+            "$ref": "#/components/schemas/AttributeContentType",
+            "description": "Type of the Content"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/MetadataAttributeProperties",
+            "description": "Properties of the Attributes"
+          }
+        },
+        "required": [
+          "contentType",
+          "name",
+          "properties",
+          "type",
+          "uuid",
+          "version"
+        ]
+      },
+      "MetadataAttributeV3": {
+        "type": "object",
+        "description": "Info attribute contains content that is for metadata. Its content can not be edited and is not send in requests to store.",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "UUID of the Attribute for unique identification",
+            "example": "b11c9be1-b619-4ef5-be1b-a1cd9ef265b7"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the Attribute that is used for identification",
+            "examples": [
+              "Attribute"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional description of the Attribute, should contain helper text on what is expected"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Version of the attribute"
+          },
+          "type": {
+            "$ref": "#/components/schemas/AttributeType",
+            "description": "Type of the Attribute"
+          },
+          "content": {
+            "type": "array",
+            "description": "Content of the Attribute",
+            "items": {
+              "$ref": "#/components/schemas/BaseAttributeContentDtoV3"
+            }
+          },
+          "contentType": {
+            "$ref": "#/components/schemas/AttributeContentType",
+            "description": "Type of the Content"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/MetadataAttributeProperties",
+            "description": "Properties of the Attributes"
+          },
+          "schemaVersion": {
+            "$ref": "#/components/schemas/AttributeVersion",
+            "description": "Schema version of the Attribute"
+          }
+        },
+        "required": [
+          "contentType",
+          "name",
+          "properties",
+          "schemaVersion",
+          "type",
+          "uuid",
+          "version"
+        ]
+      },
       "ObjectType": {
         "type": "string",
         "enum": [
@@ -5018,7 +5128,13 @@
           "embedSignatureValue",
           "computeSignatureTimestampImprint",
           "embedSignatureTimestamp"
-        ]
+        ],
+        "x-enumDescriptions": {
+          "computeDtbs": "**Compute DTBS**. Builds the signature structure and returns the bytes to be signed",
+          "embedSignatureValue": "**Embed Signature Value**. Embeds the signature value, completing a SIGNED-level signature",
+          "computeSignatureTimestampImprint": "**Compute Signature Timestamp Imprint**. Returns the imprint the platform is to obtain a signature timestamp over",
+          "embedSignatureTimestamp": "**Embed Signature Timestamp**. Embeds the signature timestamp token, raising the signature to TIMESTAMPED level"
+        }
       },
       "SignatureFormattingAttributes": {
         "type": "object",
@@ -5033,7 +5149,7 @@
           },
           "signingRequestAttributes": {
             "type": "array",
-            "description": "Definitions of the data attributes a signing request may override where the Signing Profile allows it; `properties.group` names each attribute's permission group",
+            "description": "Definitions of the data attributes a signing request may override when the Signing Profile's `allowedSigningRequestAttributes` names the attribute or its permission group from `properties.group`",
             "items": {
               "$ref": "#/components/schemas/BaseAttributeDto"
             }
@@ -5213,6 +5329,7 @@
       },
       "FeatureFlag": {
         "type": "string",
+        "description": "Capability or restriction advertised by a connector on one of its interfaces, beyond the version contract. An enforced flag applies only when the connector lists the flag for that interface; Core checks the flag before invoking a flag-dependent operation. An informational flag only advertises: Core handles its behavior whether the connector lists it or not.",
         "enum": [
           "stateless",
           "openMetrics",
@@ -5233,7 +5350,28 @@
           "discoveryStopResume",
           "certificateRenewalInfo",
           "discoveryIncremental"
-        ]
+        ],
+        "x-enumDescriptions": {
+          "stateless": "**Stateless** (informational; any interface). A stateless connector does not require persistence layer (e.g. database)",
+          "openMetrics": "**OpenMetrics** (informational; `metrics` interface). Metrics are exposed in OpenMetrics format",
+          "asynchronous": "**Asynchronous** (enforced; `cryptography` interface). Supports asynchronous operations",
+          "keyImport": "**Key Import** (enforced; `cryptography` interface). Supports importing key material supplied as a protected PKCS#8 envelope into the technology. A request carrying the envelope and the passphrase that opens it is as sensitive as the key itself: the transport is trusted with it as it is with connector credentials, and the request must not outlive its operation, so over a message broker it expires with the operation timeout.",
+          "keyExport": "**Key Export** (enforced; `cryptography` interface). Supports exporting key material as a protected PKCS#8 envelope; only keys created or imported as exportable can be exported. A connector declaring this must publish the reserved keyExportable attribute in its create-key attribute schema: a v3 data attribute named keyExportable with boolean content, exactly one content item, required, defaulting to false. It carries the exportable intent at creation time, so key creation needs no field of its own, and it participates in keyCreationId replay equivalence like any other create-key attribute. The connector maps it to the technology's own extractability control, which is set once when the key is created and never raised afterwards. The export request carries the passphrase and the response the envelope it protects, so together they are as sensitive as the key itself: the transport is trusted with them as it is with connector credentials, and the request must not outlive its operation, so over a message broker it expires with the operation timeout.",
+          "unlistableToken": "**Unlistable Token** (enforced; `cryptography` interface). Declares that no token of the connector can list the keys it holds, as with a technology whose API has no listing. The connector refuses key listing and resolution. The platform onboards none of the tokens' keys and refuses to remove a key from the inventory while it stays on the token, because a removed key could not be onboarded again. A connector without this flag must list and resolve the keys of every type it can list.",
+          "dataDigestSigning": "**Data Digest Signing** (enforced; `cryptography` interface). Signs items that are already digests without hashing them again: accepts signatureInputMode dataDigest on the sign request",
+          "signerBoundAtCreation": "**Signer Bound at Creation** (enforced; `keyLifecycle` interface). Supports binding a key pair to its signer when the key is created. The connector lists its signer attributes like any other connector, and the create-key attributes of a new key pair carry their values; on a rekey the platform states the replaced key's signer in the reserved boundSigner attribute instead, which the connector must publish in its create-key attribute schema. The connector must refuse a request carrying both and must return the canonical signer with every key pair it creates. Every key pair of such a connector is bound, and its listing and resolution must report a bound key pair as refused where they would report it as available. The flag excludes keyImport, whose keys arrive without a signer, and the platform refuses a connector declaring both. A key of any other connector binds at its first certificate request.",
+          "secretVersioning": "**Secret Versioning** (enforced; `secret` interface). Supports versioning of secrets, allowing to keep track of history of secrets.",
+          "secretRotation": "**Secret Rotation** (enforced; `secret` interface). Supports triggering rotation of secrets",
+          "timestamping": "**Timestamping** (enforced; `signatureFormatting` interface). Selects the dedicated timestamping workflow, which issues RFC 3161 time-stamp tokens. A signature formatting connector advertises exactly one of the timestamping and contentSigning flags.",
+          "contentSigning": "**Content Signing** (enforced; `signatureFormatting` interface). Selects the content-signing workflow in every family the connector declares. A signature formatting connector advertises exactly one of the timestamping and contentSigning flags.",
+          "certificateRegistration": "**Certificate Registration** (enforced; `authority` interface). Supports pre-registering a certificate's identity (Subject DN, SAN, extensions) at the upstream CA before a CSR exists",
+          "certificateStatusPolling": "**Certificate Status Polling** (enforced; `authority` interface). Supports being polled for asynchronous operation completion; the platform polls the status endpoint rather than relying on out-of-band/manual completion",
+          "certificateRequestStructured": "**Structured Certificate Request** (enforced; `authority` interface). Accepts the structured requestContent model (typed RDNs, SANs, extensions) on register/issue/renew instead of only the flat subjectDn/subjectAltName/extensions fields",
+          "certificateIdentityOverride": "**Certificate Identity Override** (enforced; `authority` interface). Applies an authoritative platform-supplied identity to a forwarded CSR per the CA technology (EJBCA End Entity override; CRMF raVerified), without the platform stripping or re-signing the CSR",
+          "discoveryStopResume": "**Discovery Stop and Resume** (enforced; `discovery` interface). Supports pausing a running discovery with a resumable checkpoint and resuming it later",
+          "certificateRenewalInfo": "**Certificate Renewal Information** (enforced; `authority` interface). Supports reporting the renewal window suggested by the certificate authority for an issued certificate",
+          "discoveryIncremental": "**Incremental Discovery** (enforced; `discovery` interface). Honours discoverSince on initiate and discovers only items created or changed since then"
+        }
       },
       "InfoResponse": {
         "type": "object",
@@ -5299,7 +5437,14 @@
           "DOWN",
           "OUT_OF_SERVICE",
           "UNKNOWN"
-        ]
+        ],
+        "x-enumDescriptions": {
+          "UP": "**Up**. The service (or component) is fully operational and healthy.",
+          "DEGRADED": "**Degraded**. The service is working but with reduced functionality or performance.",
+          "DOWN": "**Down**. The service (or component) is not functioning correctly and is unavailable.",
+          "OUT_OF_SERVICE": "**Out of Service**. The service (or component) is intentionally out of service (e.g., disabled, under maintenance).",
+          "UNKNOWN": "**Unknown**. The health state cannot be determined."
+        }
       },
       "AttributeDefinitionsDto": {
         "type": "object",

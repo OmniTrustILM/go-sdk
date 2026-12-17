@@ -58,9 +58,15 @@ type ProblemDetail struct {
 // Cause describes one contributing failure within a problem document, e.g. a
 // single failed field validation.
 type Cause struct {
-	Name   string `json:"name"`
+	// Name is the attribute or field path the cause is about, when it has one.
+	Name string `json:"name,omitempty"`
+	// Reason is shown to the caller, so it must not contain secrets, personal
+	// data, document content or an attribute's value.
 	Reason string `json:"reason"`
 	Rule   string `json:"rule,omitempty"`
+	// FillableBy is the group code or attribute name a Signing Profile can allow
+	// so that a signing request may supply the missing value.
+	FillableBy string `json:"fillableBy,omitempty"`
 }
 
 // ProblemCategory is the first path segment of a problem type URI

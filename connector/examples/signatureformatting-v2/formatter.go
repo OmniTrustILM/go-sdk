@@ -7,6 +7,7 @@ import (
 
 	mdl "github.com/OmniTrustILM/go-sdk/connector/model/signatureformatting/v2"
 	signatureformatting "github.com/OmniTrustILM/go-sdk/connector/provider/signatureformatting/v2"
+	"github.com/OmniTrustILM/go-sdk/connector/shared"
 )
 
 const (
@@ -56,7 +57,7 @@ func (f formatter) ComputeDtbs(_ context.Context, req *mdl.ComputeDtbsRequest) (
 	}
 	prefix, ok := values.String(prefixName)
 	if !ok {
-		return nil, signatureformatting.AttributesRejected("attribute %q is required", prefixName)
+		return nil, signatureformatting.AttributesRejected(prefixName+" is required.", shared.Cause{Name: prefixName, Reason: prefixName + " is required", Rule: "required"})
 	}
 	document, err := base64.StdEncoding.DecodeString(req.Document.InlineDocumentTransfer.Document)
 	if err != nil {

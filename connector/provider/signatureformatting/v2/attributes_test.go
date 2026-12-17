@@ -40,11 +40,21 @@ func declaredAttrs() Attributes {
 	}
 }
 
-func wantRejected(t *testing.T, err error, detail string) {
+func requireRefusedCauses(t *testing.T, err error) []shared.Cause {
 	t.Helper()
 	var se *shared.Error
-	if !errors.As(err, &se) || se.Status != 422 || se.ErrorCode != "ATTRIBUTES_REJECTED" || !strings.Contains(se.Detail, detail) {
-		t.Fatalf("error = %v, want 422 ATTRIBUTES_REJECTED naming %q", err, detail)
+	if !errors.As(err, &se) || se.Status != 422 || se.ErrorCode != "ATTRIBUTES_REJECTED" {
+		t.Fatalf("error = %v, want 422 ATTRIBUTES_REJECTED", err)
+	}
+	causes, _ := se.Properties["causes"].([]shared.Cause)
+	return causes
+}
+
+func wantRejected(t *testing.T, err error, name, reason string) {
+	t.Helper()
+	causes := requireRefusedCauses(t, err)
+	if len(causes) != 1 || causes[0].Name != name || !strings.Contains(causes[0].Reason, reason) {
+		t.Fatalf("causes = %+v, want one cause naming %q with a reason containing %q", causes, name, reason)
 	}
 }
 
@@ -90,31 +100,92 @@ func TestResolveRefusals(t *testing.T) {
 	tests := []struct {
 		name           string
 		profile, reqst []mdl.RequestAttribute
-		detail         string
+		refused        string
+		reason         string
 	}{
-		{"undeclared signing request attribute", nil, []mdl.RequestAttribute{stringAttr(t, "prefix", "x")}, `"prefix"`},
-		{"unknown signing request attribute", nil, []mdl.RequestAttribute{stringAttr(t, "nope", "x")}, `"nope"`},
-		{"wrong content type in request", nil, []mdl.RequestAttribute{boolAttr(t, "tag", true)}, "content type"},
-		{"wrong content type in profile", []mdl.RequestAttribute{boolAttr(t, "prefix", true)}, nil, "content type"},
-		{"wrong content item type", []mdl.RequestAttribute{attrOf(t, "strict", "v3", "boolean", `{"contentType":"string","data":"true"}`)}, nil, "content of type"},
-		{"schema v2 in request", nil, []mdl.RequestAttribute{attrOf(t, "tag", "v2", "string", "")}, "schema version v3"},
-		{"schema v2 in profile", []mdl.RequestAttribute{attrOf(t, "prefix", "v2", "string", "")}, nil, "schema version v3"},
-		{"name twice in request", nil, []mdl.RequestAttribute{stringAttr(t, "tag", "a"), stringAttr(t, "tag", "b")}, "more than once"},
-		{"name twice in profile", []mdl.RequestAttribute{stringAttr(t, "prefix", "a"), stringAttr(t, "prefix", "b")}, nil, "more than once"},
-		{"attribute without a version", nil, []mdl.RequestAttribute{{}}, `""`},
+		{"undeclared signing request attribute", nil, []mdl.RequestAttribute{stringAttr(t, "prefix", "x")}, "prefix", "not a signing request attribute"},
+		{"unknown signing request attribute", nil, []mdl.RequestAttribute{stringAttr(t, "nope", "x")}, "nope", "not a signing request attribute"},
+		{"wrong content type in request", nil, []mdl.RequestAttribute{boolAttr(t, "tag", true)}, "tag", "content type"},
+		{"wrong content type in profile", []mdl.RequestAttribute{boolAttr(t, "prefix", true)}, nil, "prefix", "content type"},
+		{"wrong content item type", []mdl.RequestAttribute{attrOf(t, "strict", "v3", "boolean", `{"contentType":"string","data":"true"}`)}, nil, "strict", "a content item"},
+		{"schema v2 in request", nil, []mdl.RequestAttribute{attrOf(t, "tag", "v2", "string", "")}, "tag", "schema version v3"},
+		{"schema v2 in profile", []mdl.RequestAttribute{attrOf(t, "prefix", "v2", "string", "")}, nil, "prefix", "schema version v3"},
+		{"name twice in request", nil, []mdl.RequestAttribute{stringAttr(t, "tag", "a"), stringAttr(t, "tag", "b")}, "tag", "more than once"},
+		{"name twice in profile", []mdl.RequestAttribute{stringAttr(t, "prefix", "a"), stringAttr(t, "prefix", "b")}, nil, "prefix", "more than once"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := Resolve(declaredAttrs(), tc.profile, tc.reqst)
-			wantRejected(t, err, tc.detail)
+			wantRejected(t, err, tc.refused, tc.reason)
 		})
 	}
 }
 
+func TestResolveRefusesEveryFaultyAttribute(t *testing.T) {
+	profile := []mdl.RequestAttribute{boolAttr(t, "prefix", true)}
+	request := []mdl.RequestAttribute{stringAttr(t, "nope", "x"), attrOf(t, "tag", "v2", "string", "")}
+
+	_, err := Resolve(declaredAttrs(), profile, request)
+
+	var names []string
+	for _, c := range requireRefusedCauses(t, err) {
+		names = append(names, c.Name)
+	}
+	if strings.Join(names, ",") != "prefix,nope,tag" {
+		t.Fatalf("refused names = %v, want prefix, nope and tag", names)
+	}
+	var se *shared.Error
+	errors.As(err, &se)
+	wantDetail := `prefix has content type "boolean", but its definition has "string"; ` +
+		"nope is not a signing request attribute of this operation; tag must use schema version v3."
+	if se.Detail != wantDetail {
+		t.Fatalf("detail = %q, want %q", se.Detail, wantDetail)
+	}
+}
+
+func TestResolveReturnsNoValuesWhenItRefuses(t *testing.T) {
+	profile := []mdl.RequestAttribute{stringAttr(t, "prefix", "P")}
+	request := []mdl.RequestAttribute{stringAttr(t, "tag", "a"), stringAttr(t, "tag", "b")}
+
+	values, err := Resolve(declaredAttrs(), profile, request)
+
+	wantRejected(t, err, "tag", "more than once")
+	if values != nil {
+		t.Fatalf("values = %v, want none with a refusal", values)
+	}
+}
+
+func TestResolveNamesAnAttributeFaultyInBothListsOnce(t *testing.T) {
+	profile := []mdl.RequestAttribute{boolAttr(t, "tag", true)}
+	request := []mdl.RequestAttribute{boolAttr(t, "tag", false)}
+
+	_, err := Resolve(declaredAttrs(), profile, request)
+
+	wantRejected(t, err, "tag", "content type")
+}
+
+func TestResolveGivesANamelessAttributeANamelessCause(t *testing.T) {
+	_, err := Resolve(declaredAttrs(), nil, []mdl.RequestAttribute{{}})
+
+	wantRejected(t, err, "", "an attribute without a name is not a signing request attribute")
+}
+
+func TestResolveNamesARepeatedAttributeOnce(t *testing.T) {
+	request := []mdl.RequestAttribute{stringAttr(t, "tag", "a"), stringAttr(t, "tag", "b"), stringAttr(t, "tag", "c")}
+
+	_, err := Resolve(declaredAttrs(), nil, request)
+
+	wantRejected(t, err, "tag", "more than once")
+}
+
 func TestResolveRefusalsDoNotEchoValues(t *testing.T) {
-	_, err := Resolve(declaredAttrs(), nil, []mdl.RequestAttribute{boolAttr(t, "tag", true), stringAttr(t, "tag", "secret-value")})
-	if err != nil && strings.Contains(err.Error(), "secret-value") {
-		t.Fatalf("error echoes a value: %v", err)
+	mistyped := attrOf(t, "strict", "v3", "string", `{"contentType":"string","data":"secret-value"}`)
+
+	_, err := Resolve(declaredAttrs(), []mdl.RequestAttribute{mistyped}, nil)
+
+	causes := requireRefusedCauses(t, err)
+	if strings.Contains(err.Error(), "secret-value") || strings.Contains(causes[0].Reason, "secret-value") {
+		t.Fatalf("refusal echoes the value: %v, causes %+v", err, causes)
 	}
 }
 
