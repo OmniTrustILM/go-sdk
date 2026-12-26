@@ -6,7 +6,7 @@ Run `go run ./connector/examples/signatureformatting-v2` from the SDK repository
 The connector advertises `signatureFormatting/v2` and its `contentSigning`
 feature, with v2 info and health
 endpoints and the SDK metrics endpoint. It serves one signature family, `demo`,
-at the `signed` level, with `inline` document transfer.
+for custom signing at the `signed` level, with `inline` document transfer.
 
 The family has no real format. It declares one signing profile attribute of
 `computeDtbs`, `prefix` (a required string), accepts the signature algorithm

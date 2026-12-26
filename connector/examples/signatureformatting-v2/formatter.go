@@ -28,6 +28,7 @@ func (formatter) Family() signatureformatting.Family {
 	return signatureformatting.Family{
 		Code:                familyCode,
 		Label:               "Demo",
+		WorkflowType:        mdl.SIGNINGWORKFLOWTYPE_CUSTOM_SIGNING.Ptr(),
 		Levels:              []mdl.SignatureLevelDeclaration{{Level: mdl.SIGNATURELEVEL_SIGNED}},
 		TransferModes:       []mdl.DocumentTransferMode{mdl.DOCUMENTTRANSFERMODE_INLINE},
 		SignatureAlgorithms: []mdl.SignatureAlgorithm{mdl.SIGNATUREALGORITHM_SHA256WITH_RSA},

@@ -269,6 +269,33 @@ func TestDeclarationWritesANameOnlyForANamedLevel(t *testing.T) {
 	}
 }
 
+func TestDeclarationWritesTheWorkflowTypeOnlyWhenDeclared(t *testing.T) {
+	tests := []struct {
+		name     string
+		declared *mdl.SigningWorkflowType
+		want     any
+	}{
+		{"declared", mdl.SIGNINGWORKFLOWTYPE_CODE_SIGNING.Ptr(), "code_signing"},
+		{"not declared", nil, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := newBasic(levelSigned)
+			p.family.WorkflowType = tt.declared
+			var got struct {
+				Families []map[string]any `json:"families"`
+			}
+			if err := json.Unmarshal(get(t, serve(t, p), "declaration").Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			value, present := got.Families[0]["workflowType"]
+			if value != tt.want || present != (tt.declared != nil) {
+				t.Errorf("workflowType = %v (present: %t), want %v", value, present, tt.want)
+			}
+		})
+	}
+}
+
 func TestAttributesListsDeclaredAndNeverNull(t *testing.T) {
 	p := newBasic(levelSigned)
 	p.attrs = map[Operation]Attributes{

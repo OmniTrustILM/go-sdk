@@ -22,6 +22,12 @@ var levelOrder = []mdl.SignatureLevel{
 	mdl.SIGNATURELEVEL_TIMESTAMPED,
 }
 
+var contentSigningWorkflowTypes = []mdl.SigningWorkflowType{
+	mdl.SIGNINGWORKFLOWTYPE_DOCUMENT_SIGNING,
+	mdl.SIGNINGWORKFLOWTYPE_CODE_SIGNING,
+	mdl.SIGNINGWORKFLOWTYPE_CUSTOM_SIGNING,
+}
+
 // operations lists every operation that can carry attribute definitions.
 var operations = []Operation{
 	mdl.SIGNATUREFORMATTINGOPERATION_COMPUTE_DTBS,
@@ -62,6 +68,9 @@ func checkFamily(f Family) error {
 	}
 	if strings.TrimSpace(f.Label) == "" {
 		return errors.New("family label must not be blank")
+	}
+	if f.WorkflowType != nil && !slices.Contains(contentSigningWorkflowTypes, *f.WorkflowType) {
+		return fmt.Errorf("family workflow type %q must be one of %v", *f.WorkflowType, contentSigningWorkflowTypes)
 	}
 	if len(f.Levels) == 0 {
 		return errors.New("family declares no levels")

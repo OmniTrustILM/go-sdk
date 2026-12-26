@@ -27,6 +27,8 @@ type SignatureFamilyDeclaration struct {
 	Label string `json:"label"`
 	// Standard and document format the family follows
 	Description *string `json:"description,omitempty"`
+	// Signing workflow type the family belongs to; must be `document_signing`, `code_signing` or `custom_signing`. When it is absent, the platform treats the families `pades`, `xades`, `cades` and `jades` as `document_signing` and every other family as `custom_signing`; a code-signing family must therefore state it.
+	WorkflowType *SigningWorkflowType `json:"workflowType,omitempty"`
 	// Levels the family reaches, from SIGNED upwards without a gap; the last one is the family's ceiling
 	Levels []SignatureLevelDeclaration `json:"levels"`
 	// Transfer modes the family signs a document from
@@ -141,6 +143,38 @@ func (o *SignatureFamilyDeclaration) HasDescription() bool {
 // SetDescription gets a reference to the given string and assigns it to the Description field.
 func (o *SignatureFamilyDeclaration) SetDescription(v string) {
 	o.Description = &v
+}
+
+// GetWorkflowType returns the WorkflowType field value if set, zero value otherwise.
+func (o *SignatureFamilyDeclaration) GetWorkflowType() SigningWorkflowType {
+	if o == nil || IsNil(o.WorkflowType) {
+		var ret SigningWorkflowType
+		return ret
+	}
+	return *o.WorkflowType
+}
+
+// GetWorkflowTypeOk returns a tuple with the WorkflowType field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *SignatureFamilyDeclaration) GetWorkflowTypeOk() (*SigningWorkflowType, bool) {
+	if o == nil || IsNil(o.WorkflowType) {
+		return nil, false
+	}
+	return o.WorkflowType, true
+}
+
+// HasWorkflowType returns a boolean if a field has been set.
+func (o *SignatureFamilyDeclaration) HasWorkflowType() bool {
+	if o != nil && !IsNil(o.WorkflowType) {
+		return true
+	}
+
+	return false
+}
+
+// SetWorkflowType gets a reference to the given SigningWorkflowType and assigns it to the WorkflowType field.
+func (o *SignatureFamilyDeclaration) SetWorkflowType(v SigningWorkflowType) {
+	o.WorkflowType = &v
 }
 
 // GetLevels returns the Levels field value
@@ -302,6 +336,9 @@ func (o SignatureFamilyDeclaration) ToMap() (map[string]interface{}, error) {
 	if !IsNil(o.Description) {
 		toSerialize["description"] = o.Description
 	}
+	if !IsNil(o.WorkflowType) {
+		toSerialize["workflowType"] = o.WorkflowType
+	}
 	toSerialize["levels"] = o.Levels
 	toSerialize["transferModes"] = o.TransferModes
 	if !IsNil(o.SignatureAlgorithms) {
@@ -362,6 +399,7 @@ func (o *SignatureFamilyDeclaration) UnmarshalJSON(data []byte) (err error) {
 		delete(additionalProperties, "code")
 		delete(additionalProperties, "label")
 		delete(additionalProperties, "description")
+		delete(additionalProperties, "workflowType")
 		delete(additionalProperties, "levels")
 		delete(additionalProperties, "transferModes")
 		delete(additionalProperties, "signatureAlgorithms")
