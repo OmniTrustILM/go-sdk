@@ -22,7 +22,8 @@ import (
 const missingRequiredPropertyPrefix = "no value given for required property "
 
 // DecodeJSON reads at most maxBytes from r.Body and unmarshals into dst.
-// strict=true rejects unknown fields. All decode failures are returned as
+// strict=true rejects unknown fields. Only whitespace may follow the JSON value,
+// and it counts towards maxBytes. All decode failures are returned as
 // *Error (BadRequest) with the underlying decoder error attached as Cause —
 // safe to pass straight to WriteProblem.
 //
@@ -64,10 +65,22 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any, maxBytes int64,
 		}
 		return BadRequest("INVALID_JSON", "request body is not valid JSON").WithCause(err)
 	}
-	if dec.More() {
-		return BadRequest("INVALID_JSON", "trailing data after JSON value")
+	return requireEndOfBody(dec)
+}
+
+// requireEndOfBody returns an error unless only whitespace is left in dec.
+// Decoder.More is not enough: it reports false for a stray '}' or ']' and for
+// a failed read.
+func requireEndOfBody(dec *json.Decoder) error {
+	_, err := dec.Token()
+	if errors.Is(err, io.EOF) {
+		return nil
 	}
-	return nil
+	var maxErr *http.MaxBytesError
+	if errors.As(err, &maxErr) {
+		return BadRequest("BODY_TOO_LARGE", "request body exceeds limit").WithCause(err)
+	}
+	return BadRequest("INVALID_JSON", "trailing data after JSON value").WithCause(err)
 }
 
 // WriteJSON serializes v as application/json with the given status. A nil v
