@@ -63,9 +63,8 @@ Run every command above from the repo root before considering a change done.
 A change is not done until all of these pass:
 
 - **SonarCloud** — quality gate must pass (coverage on new code, duplication,
-  zero new issues). The PR analysis chain is `Check PR` →
-  `Dispatch Sonar` → `Sonar` (fork-safe, quality gate blocking); `Sonar Main`
-  maintains the main-branch baseline on push.
+  zero new issues). `Sonar` runs after `Check PR`, on pull
+  requests (forks included) and on `main`, and a failing gate fails the check.
 - **CodeQL** (`codeql.yml`) — `go` and `actions` analysis, no new findings.
 - **govulncheck** — no known vulnerabilities in the module or its
   dependencies.
