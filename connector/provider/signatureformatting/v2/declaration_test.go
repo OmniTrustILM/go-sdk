@@ -37,6 +37,22 @@ func TestNewHandler(t *testing.T) {
 		{"leading digit code", func() Provider { return withFamily(func(f *Family) { f.Code = "1x" }) }, `family code "1x"`},
 		{"empty code", func() Provider { return withFamily(func(f *Family) { f.Code = "" }) }, "family code"},
 		{"blank label", func() Provider { return withFamily(func(f *Family) { f.Label = " " }) }, "family label"},
+		{"no workflow type", func() Provider { return withFamily(func(f *Family) { f.WorkflowType = nil }) }, ""},
+		{"document signing", func() Provider {
+			return withFamily(func(f *Family) { f.WorkflowType = mdl.SIGNINGWORKFLOWTYPE_DOCUMENT_SIGNING.Ptr() })
+		}, ""},
+		{"code signing", func() Provider {
+			return withFamily(func(f *Family) { f.WorkflowType = mdl.SIGNINGWORKFLOWTYPE_CODE_SIGNING.Ptr() })
+		}, ""},
+		{"custom signing", func() Provider {
+			return withFamily(func(f *Family) { f.WorkflowType = mdl.SIGNINGWORKFLOWTYPE_CUSTOM_SIGNING.Ptr() })
+		}, ""},
+		{"raw signing", func() Provider {
+			return withFamily(func(f *Family) { f.WorkflowType = mdl.SIGNINGWORKFLOWTYPE_RAW_SIGNING.Ptr() })
+		}, `family workflow type "raw_signing"`},
+		{"timestamping", func() Provider {
+			return withFamily(func(f *Family) { f.WorkflowType = mdl.SIGNINGWORKFLOWTYPE_TIMESTAMPING.Ptr() })
+		}, `family workflow type "timestamping"`},
 		{"no levels", func() Provider { return newBasic() }, "no levels"},
 		{"first level timestamped", func() Provider { return newBasic(levelTimestamped) }, `level 1 is "timestamped"`},
 		{"repeated level", func() Provider { return newBasic(levelSigned, levelSigned) }, `level 2 is "signed"`},

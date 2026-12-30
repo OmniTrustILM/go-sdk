@@ -5181,6 +5181,10 @@
             "description": "Standard and document format the family follows",
             "example": "PDF Advanced Electronic Signatures, ETSI EN 319 142"
           },
+          "workflowType": {
+            "$ref": "#/components/schemas/SigningWorkflowType",
+            "description": "Signing workflow type the family belongs to; must be `document_signing`, `code_signing` or `custom_signing`. When it is absent, the platform treats the families `pades`, `xades`, `cades` and `jades` as `document_signing` and every other family as `custom_signing`; a code-signing family must therefore state it."
+          },
           "levels": {
             "type": "array",
             "description": "Levels the family reaches, from SIGNED upwards without a gap; the last one is the family's ceiling",
@@ -5252,6 +5256,23 @@
         "required": [
           "families"
         ]
+      },
+      "SigningWorkflowType": {
+        "type": "string",
+        "enum": [
+          "document_signing",
+          "code_signing",
+          "custom_signing",
+          "raw_signing",
+          "timestamping"
+        ],
+        "x-enumDescriptions": {
+          "document_signing": "**Document Signing**. Signing of documents",
+          "code_signing": "**Code Signing**. Signing of software",
+          "custom_signing": "**Custom Signing**. Signing of the data of one application domain",
+          "raw_signing": "**Raw Signing**. Signing of raw data",
+          "timestamping": "**Timestamping**. Timestamping of data"
+        }
       },
       "SignatureLevelDeclaration": {
         "type": "object",
@@ -5363,7 +5384,7 @@
           "secretVersioning": "**Secret Versioning** (enforced; `secret` interface). Supports versioning of secrets, allowing to keep track of history of secrets.",
           "secretRotation": "**Secret Rotation** (enforced; `secret` interface). Supports triggering rotation of secrets",
           "timestamping": "**Timestamping** (enforced; `signatureFormatting` interface). Selects the dedicated timestamping workflow, which issues RFC 3161 time-stamp tokens. A signature formatting connector advertises exactly one of the timestamping and contentSigning flags.",
-          "contentSigning": "**Content Signing** (enforced; `signatureFormatting` interface). Selects the content-signing workflow in every family the connector declares. A signature formatting connector advertises exactly one of the timestamping and contentSigning flags.",
+          "contentSigning": "**Content Signing** (enforced; `signatureFormatting` interface). Formats document, code and custom signatures in every family the connector declares. A signature formatting connector advertises exactly one of the timestamping and contentSigning flags.",
           "certificateRegistration": "**Certificate Registration** (enforced; `authority` interface). Supports pre-registering a certificate's identity (Subject DN, SAN, extensions) at the upstream CA before a CSR exists",
           "certificateStatusPolling": "**Certificate Status Polling** (enforced; `authority` interface). Supports being polled for asynchronous operation completion; the platform polls the status endpoint rather than relying on out-of-band/manual completion",
           "certificateRequestStructured": "**Structured Certificate Request** (enforced; `authority` interface). Accepts the structured requestContent model (typed RDNs, SANs, extensions) on register/issue/renew instead of only the flat subjectDn/subjectAltName/extensions fields",
